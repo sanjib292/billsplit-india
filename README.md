@@ -9,8 +9,9 @@ Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancem
 | Link | Where |
 | --- | --- |
 | Live app | https://billsplit-india.amplify.app |
-| Demo video | Not recorded yet |
-| Article | Not published yet |
+| Demo video | https://youtu.be/hCKYCnA2Hv4 (46 seconds) |
+| Article | https://builder.aws.com/content/3O6kqkVRVjaqZXxJfrI8TUjQUuO/the-friend-who-pays-the-restaurant-bill-should-not-chase-everyone-after |
+| Contest project | https://builder.aws.com/project/3O6lLeT3lSr1rRLaU5GP5KebJzC/billsplit-india-everyone-taps-what-they-ate-everyone-pays-their-own |
 
 ## Try it in under a minute
 

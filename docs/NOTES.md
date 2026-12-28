@@ -2,6 +2,14 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: published and entered
+
+- Video: https://youtu.be/hCKYCnA2Hv4. 46 seconds, an AI voice and music made for it. The description says the voice is AI generated.
+- Article: https://builder.aws.com/content/3O6kqkVRVjaqZXxJfrI8TUjQUuO/the-friend-who-pays-the-restaurant-bill-should-not-chase-everyone-after
+- Contest project: https://builder.aws.com/project/3O6lLeT3lSr1rRLaU5GP5KebJzC/billsplit-india-everyone-taps-what-they-ate-everyone-pays-their-own
+- The article editor refused a picture linked from GitHub ("Failed to save"). Pictures have to be uploaded to Builder Center.
+- The project page does not turn plain web addresses into links. Each one had to be written as a link.
+
 ## 28 Dec 2026: friends on their own phones
 
 Live and tested: https://billsplit-india.amplify.app
