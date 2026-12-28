@@ -44,7 +44,7 @@ Every photo until now was a drawing made to look like a phone photo. So we tried
 
 ### Aha moment
 
-- **Our 30 drawings scored 30 of 30 while real bills scored 3 of 24.** We had tested the reader on our idea of a bill.
+- **Our own drawings scored 29 of 30 while real bills scored 3 of 24.** We had tested the reader on our idea of a bill.
 
 ### Not tested
 
