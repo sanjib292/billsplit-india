@@ -1,33 +1,19 @@
-const steps = [
-  "Photo of the bill",
-  "Tap who had what",
-  "Tax and tip, split fairly",
-  "UPI QR for each person",
-  "See who has settled",
-];
+import { BillFolder } from "@/components/bill-folder";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <section className="slip bg-slip px-6 pt-8">
-        <h1 className="text-4xl leading-none font-bold tracking-tight">BillSplit India</h1>
-        <p className="mt-3 text-lg leading-snug text-ink-soft">
-          You paid for the table. You should not have to chase the table.
+    <main className="mx-auto grid min-h-dvh max-w-md content-center gap-8 px-5 py-8 lg:max-w-5xl lg:grid-cols-[1fr_26rem] lg:items-center lg:gap-16">
+      <header className="text-white">
+        <p className="text-lg font-semibold">BillSplit India</p>
+        <h1 className="mt-4 text-[2.1rem] leading-[1.05] font-bold tracking-tight text-balance lg:text-[3.25rem]">
+          <span className="block">You paid for the table.</span>{" "}
+          <span className="block">You should not have to chase the table.</span>
+        </h1>
+        <p className="mt-4 max-w-prose text-lg leading-snug text-folder-soft lg:text-xl">
+          Pick a bill, tap who had what, and everyone gets a UPI QR for exactly their share.
         </p>
-
-        <ol className="mt-7 border-y border-dashed border-ink/30 py-4 font-mono text-sm">
-          {steps.map((step) => (
-            <li key={step} className="flex justify-between gap-4 py-1.5">
-              <span>{step}</span>
-              <span className="shrink-0 text-ink-soft">in build</span>
-            </li>
-          ))}
-        </ol>
-
-        <p className="mt-5 font-medium text-saunf">
-          The kitchen is open. Sample bills are served first.
-        </p>
-      </section>
+      </header>
+      <BillFolder />
     </main>
   );
 }

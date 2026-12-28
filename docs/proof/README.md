@@ -12,7 +12,10 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `05-aws-sign-in-screen.jpg` | The AWS sign-in screen where the deploy stopped |
 | `06-aws-free-plan.txt` | After sign-in: the AWS account is on the free plan and Amplify answers in Mumbai, with no apps yet |
 | `07-amplify-preview-deploy.txt` | The first successful deploy, and the public URL answering with no sign-in |
-| `08-live-preview-phone.jpg` | The live preview at phone size, in a browser with no AWS sign-in |
+| `08-live-preview-phone.jpg` | The first live preview at phone size, in a browser with no AWS sign-in |
+| `09-journey-deploys.txt` | Four deploys of the sample bill journey, why each one was needed, and the account still on the free plan |
+| `10-live-journey.txt` | The full journey passing 37 checks on the public URL, with QR codes scanned from screenshots |
+| `11-live-home.jpg` to `14-live-settled.jpg` | Screenshots from that same run |
 
 ## What the skill told us, and what we did
 
@@ -21,7 +24,9 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | A project with no Amplify files uses Gen 3 | `SKILL.md` | Gen 3, `aws amplifygen3` commands only |
 | Next.js 16.2 or later builds with no upgrade warning | `getting-started.md` | Next.js 16.5.3 |
 | Scaffold with `--no-cache-components` to keep pages prerendered | `getting-started.md` | Done, every page is static |
-| The build command is the adapter, and `output_directory` is `.amplify` | `getting-started.md` | Set in `amplify.jsonc`, `.amplify` is git ignored |
+| The build command is the adapter, and `output_directory` is `.amplify` | `getting-started.md` | Used for the first two deploys, then replaced by the next row |
+| A Next.js static export needs no adapter, and its output is `out` | `getting-started.md` | In use now. It fixed page moves that reloaded the whole page |
+| Static hosting needs `routes` and `spa_fallback` for addresses that match no file | `core-routes.md` | Both set in `amplify.jsonc`, after direct links gave a 404 |
 | Deploy goes to preview by default, production needs the owner's yes | `SKILL.md`, `deployment-deploy.md` | Will ask before production |
 | The build role has broad AWS access | `SKILL.md` | Few dependencies, lock file kept in the repo |
-| `amplify.jsonc` has no headers setting | `SKILL.md` | Security headers will go in `next.config.ts`, tested with OCR |
+| `amplify.jsonc` has no headers setting, and a static site cannot set response headers | `core-routes.md` | Accepted for now. A content security policy can go in a meta tag, tested with OCR |

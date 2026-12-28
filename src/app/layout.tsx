@@ -2,11 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Anek_Latin, Spline_Sans_Mono } from "next/font/google";
 import "./globals.css";
 
-const anek = Anek_Latin({ variable: "--font-anek", subsets: ["latin"] });
+const anek = Anek_Latin({
+  variable: "--font-anek",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+});
 const slip = Spline_Sans_Mono({ variable: "--font-slip", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "BillSplit India",
+  title: { default: "BillSplit India", template: "%s | BillSplit India" },
   description:
     "Paid the restaurant bill for everyone? Split it by who ate what and collect each share by UPI.",
 };

@@ -1,10 +1,23 @@
 {
-  // Amplify Gen 3 config. Values follow the aws-amplify skill (references/getting-started.md, core-app.md).
-  // Env vars and secrets never go in this file.
+  // Amplify Gen 3 config. Values follow the aws-amplify skill (references/getting-started.md,
+  // core-app.md, core-routes.md). Env vars and secrets never go in this file.
   "name": "billsplit-india",
+  // A Next.js static export needs no adapter: Amplify serves the files in out/.
   "deploy": {
     "install": "npm ci",
-    "build": "npx @aws-amplifygen3/adapter-nextjs",
-    "output_directory": ".amplify"
-  }
+    "build": "npm run build",
+    "output_directory": "out"
+  },
+  // Static hosting does not try .html for a clean address, so each page is listed.
+  // tests/routes.test.ts fails if a sample bill is missing here.
+  "routes": {
+    "/bill/tiffin": { "to": "/bill/tiffin.html" },
+    "/bill/tiffin/collect": { "to": "/bill/tiffin/collect.html" },
+    "/bill/dhaba": { "to": "/bill/dhaba.html" },
+    "/bill/dhaba/collect": { "to": "/bill/dhaba/collect.html" },
+    "/bill/office": { "to": "/bill/office.html" },
+    "/bill/office/collect": { "to": "/bill/office/collect.html" }
+  },
+  // Any other address gets our own page with a way back, not a bare "Not Found".
+  "spa_fallback": "/404.html"
 }
