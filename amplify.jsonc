@@ -8,9 +8,18 @@
     "build": "npm run build",
     "output_directory": "out"
   },
+  // Live table: one Postgres database. Friends never sign in, so password sign-in is off, and the
+  // tables sit in a schema the Data API does not serve. See migrations/ for the few functions it does.
+  "backend": {
+    "auth": {
+      "appName": "billsplit-india",
+      "emailAndPassword": { "enabled": false }
+    }
+  },
   // Static hosting does not try .html for a clean address, so each page is listed.
   // tests/routes.test.ts fails if a page is missing here.
   "routes": {
+    "/table": { "to": "/table.html" },
     "/scan": { "to": "/scan.html" },
     "/bill/photo": { "to": "/bill/photo.html" },
     "/bill/photo/check": { "to": "/bill/photo/check.html" },

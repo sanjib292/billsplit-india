@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { legibility, readNumber, readReceipt, type Word } from "./receipt";
+import {
+  addsUp,
+  foodLegibility,
+  isUpright,
+  legibility,
+  mergeLooks,
+  printArea,
+  readNumber,
+  readReceipt,
+  type Word,
+} from "./receipt";
 
 /**
  * Rows as the reader would return them. A trailing "~" marks a word it was unsure of, and a trailing
@@ -371,5 +381,89 @@ describe("the rupee sign, which the reader has never learned", () => {
 
   it("does not make a clear bill look like gibberish", () => {
     expect(legibility(rows("2 x Masala Dosa 3538.00~\n1 x Idli ¥60.00~"))).toBe(1);
+  });
+});
+
+describe("photos of real bills", () => {
+  const smudged = `
+    Bl~ ur~ red~ na~ me~
+    ad~ dr~ ess~ li~ ne~
+    1 REAL CHEESE BREAD 13,500
+    1 SAUSAGE BREAD 15,000
+    TOTAL 28,500`;
+
+  it("judges a bill by its food, not by a smudged address", () => {
+    expect(legibility(rows(smudged))).toBeLessThan(0.75);
+    expect(foodLegibility(rows(smudged), read(smudged))).toBe(1);
+    expect(addsUp(read(smudged))).toBe(true);
+  });
+
+  it("does not take a crease for a price", () => {
+    const words = rows(`
+      1 Masala Dosa 120.00
+      |~ ae~ =~ 4~
+      1 Filter Coffee 40.00
+      Total 160.00`);
+    expect(readReceipt(words).items.map((item) => item.name)).toEqual(["Masala Dosa", "Filter Coffee"]);
+  });
+
+  it("stops the food at a shortened subtotal and knows a shortened service charge", () => {
+    const bill = read(`
+      1 Truffle Cream 760
+      1 Carbonara 700
+      SUBTTL 1,460
+      SVC CHG 6% 87.60
+      TOTAL 1,547.60`);
+    expect(bill.items).toHaveLength(2);
+    expect(bill.charges).toEqual([{ label: "SVC CHG 6%", paise: 8760 }]);
+    expect(addsUp(bill)).toBe(true);
+  });
+
+  it("does not cut the first digit off blurred prices because one of them starts oddly", () => {
+    const bill = read(`
+      1 Potato Bread 19,000^
+      1 Green Tea Spread h2,000^
+      1 White Choco Spread 52,000^
+      TOTAL 123,100
+      CARD 123,100`);
+    expect(bill.items[0].paise).toBe(19_000_00);
+    expect(bill.items.at(-1)?.paise).toBe(52_000_00);
+  });
+});
+
+describe("looking twice", () => {
+  const texts = (merged: Word[][]) => merged.map((row) => row.map((word) => word.text).join(" "));
+
+  it("takes a skipped line from the other look, in its place on the page", () => {
+    const [name, dosa, coffee] = rows(`
+      Udupi Cafe
+      Dosa 120.00
+      Coffee 40.00`);
+    expect(texts(mergeLooks([name, coffee], [dosa, coffee]))).toEqual(["Udupi Cafe", "Dosa 120.00", "Coffee 40.00"]);
+  });
+
+  it("keeps the surer reading of a line both looks saw", () => {
+    expect(texts(mergeLooks(rows("Dosa 720.00~"), rows("Dosa 120.00")))).toEqual(["Dosa 120.00"]);
+    expect(texts(mergeLooks(rows("Dosa 120.00"), rows("Dosa 720.00~")))).toEqual(["Dosa 120.00"]);
+  });
+
+  it("does not add a line of smudges", () => {
+    expect(texts(mergeLooks(rows("Dosa 120.00"), rows("Dosa 120.00\nae~ ||~ =~")))).toEqual(["Dosa 120.00"]);
+  });
+
+  it("keeps faint prices inside the closer look", () => {
+    const words = rows(`
+      Masala Dosa Special 120.00~
+      Filter Coffee Large 40.00~`);
+    expect(printArea(words, { width: 1000, height: 400 }).x1).toBeGreaterThan(350);
+  });
+
+  it("looks at the whole picture when it is sure of almost nothing", () => {
+    expect(printArea(rows("ae~ ||~"), { width: 1000, height: 400 })).toEqual({ x0: 0, y0: 0, x1: 1000, y1: 400 });
+  });
+
+  it("can tell an upright bill from one on its side", () => {
+    expect(isUpright(rows("Masala Dosa\nFilter Coffee"))).toBe(true);
+    expect(isUpright(rows("ae~ ||~ =~\nmn~ oo~"))).toBe(false);
   });
 });

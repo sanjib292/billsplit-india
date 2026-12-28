@@ -2,6 +2,55 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: friends on their own phones
+
+We read all 291 public entries. None splits a restaurant bill, and ours used AWS only to host files. So we built one more thing, and only one: the payer shows a code, and each friend taps what they had on their own phone.
+
+### Decisions
+
+- **Send changes, not the bill.** Each phone sends "Asha had the dosa", never a whole copy. Two people tapping at once then cannot undo each other.
+- **Functions only.** The browser cannot read or write a table. It calls seven database functions, and each checks a key first.
+- **Phones ask every 3 seconds.** Amplify has no live connections. Asking also keeps the free database awake, so a phone that is put away stops asking.
+- **No sign-in, and password sign-in is switched off.** Friends at a restaurant will not make an account.
+- **Say it before doing it.** The app promised that names never leave the phone. The sheet now says what goes online, before the payer agrees.
+
+### What broke
+
+- **Tonight's bill nearly went to last night's friends.** All photo bills share one place on the phone, so scanning a new one with a table still open would have shown it to the last table. Each photo now has a table of its own, and a test checks it.
+- **A friend who had paid could be asked for the whole amount again** if the payer moved a dish afterwards. The app now says to settle the difference.
+- **Closing a table with no signal looked as if it had worked.** It now stays open and says why.
+- `aws amplifygen3 local backend add` rewrote `amplify.jsonc` without its comments, `routes` and `spa_fallback`. We put them back. The routes test would have caught it.
+
+### How well it reads real bills, honestly
+
+Every photo until now was a drawing made to look like a phone photo. So we tried real ones: 24 photos from the public CORD v2 test set (Clova AI, CC BY 4.0). They are from Indonesia, with the shop's name blurred. We tuned on other bills from the same set, never on these.
+
+| 24 real bills | Version live on 28 Dec | This version |
+| --- | --- | --- |
+| Every dish price right | 3 bills | 8 bills |
+| Dish prices right | 12 of 84 | 46 of 84 |
+| Refused as unreadable | 19 bills | 9 bills |
+| Said a wrong bill adds up | 0 | 0 |
+
+- **Why it failed:** it judged the whole page. A logo or a blurred header was enough to refuse a clear bill. It now judges only the lines with food on them.
+- **Then it lost first digits:** 19,000 became 9,000, because one odd character was taken for a rupee sign. It now needs to see the sign twice.
+- It is still far from good. The honest promise is that it never hides a doubt, not that it always reads.
+
+### Aha moment
+
+- **Our 30 drawings scored 30 of 30 while real bills scored 3 of 24.** We had tested the reader on our idea of a bill.
+
+### Not tested
+
+- A real payment in a UPI app. The QR and the pay button ask for the right amount and ID, but nobody has paid with them.
+- A real table of friends. The live tables so far are several phones run by a test.
+- A real camera photo of an Indian bill.
+
+### Numbers for the article
+
+- 35 checks with up to four tables open at once, and 41 on the database's rules.
+- 248 unit tests, and 66 checks of the one-phone journey.
+
 ## 28 Dec 2026: one question at a time
 
 Live and tested: https://billsplit-india.amplify.app

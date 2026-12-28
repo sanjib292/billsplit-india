@@ -40,9 +40,9 @@ export const addsUp = ({ items, charges, totalPaise }: ReadBill) =>
 
 const TOTAL = /\b(grand|net|payable|to ?pay|bill (amount|amt|total|value)|total (amount|amt|due))\b/i;
 const PLAIN_TOTAL = /^\W*total\b/i;
-const SUBTOTAL = /\b(sub ?-?total|food total|item total|items? total|gross|taxable|total (qty|items|quantity))\b/i;
+const SUBTOTAL = /\b(sub ?-?t(ot(al)?|tl)|food total|item total|items? total|gross|taxable|total (qty|items|quantity))\b|^\W*items? ?:/i;
 const CHARGE =
-  /\b([csi]?gst|utgst|vat|cess|tax(es)?|service (charge|chg|chrg|tax)|serv\.? ?(charge|chg)|s\.? ?charge|packing|packaging|parcel charges?|delivery|round(ing|ed)?( ?-? ?off)?|r\/off|discount|disc|surcharge|container charges?|tips?)\b/i;
+  /\b([csi]?gst|utgst|vat|cess|tax(es)?|service (charge|chg|chrg|tax)|(serv?|svc)\.? ?(charge|chg|chrg)|s\.? ?charge|packing|packaging|parcel charges?|delivery|round(ing|ed)?( ?-? ?off)?|r\/off|discount|disc|surcharge|container charges?|tips?)\b/i;
 const TAX_NUMBER = /\b(gstin|gst ?(no|in|reg)|fssai|tin|pan|cin|hsn|sac)\b/i;
 const LESS = /\b(discount|disc|less)\b/i;
 const HEADINGS = /\b(items?|qty|quantity|rate|price|amt|amount|particulars?|description|value|sr|s\.? ?no|sl)\b/gi;
@@ -132,6 +132,78 @@ export function legibility(rows: readonly (readonly Word[])[]): number {
   const words = rows.flat().filter((word) => !AMOUNT.test(word.text));
   const count = (list: readonly Word[]) => sum(list.map((word) => word.text.length));
   return words.length === 0 ? 0 : count(words.filter((word) => word.confidence >= 70)) / count(words);
+}
+
+/**
+ * The same for the lines the food came from. A logo, a stamp or a smudged address is no reason to
+ * refuse a bill whose dishes are clear.
+ */
+export function foodLegibility(rows: Rows, { items }: ReadBill): number {
+  return legibility(
+    rows.filter((row) =>
+      row.some(({ box }) => {
+        const middle = (box.y0 + box.y1) / 2;
+        return items.some((item) => item.box && middle > item.box.y0 && middle < item.box.y1);
+      }),
+    ),
+  );
+}
+
+const isSure = ({ text, confidence }: Word) =>
+  confidence > 80 && text.replace(/[^\p{L}\d]/gu, "").length >= 3;
+
+/** A photo that is upside down or on its side gives almost no words the reader is sure of. */
+export const isUpright = (rows: Rows) =>
+  rows.flat().filter((word) => isSure(word) && letters(word.text) >= 3).length >= 4;
+
+/**
+ * Two looks at the same picture, line by line. A line that one of them skipped comes from the other,
+ * and a line they both saw comes from the one that was surer of it.
+ */
+export function mergeLooks(first: Rows, second: Rows): Word[][] {
+  const lines = (rows: Rows) =>
+    rows.flatMap((words) => {
+      const box = around(words.map((word) => word.box));
+      if (!box) return [];
+      const middles = words.map((word) => (word.box.y0 + word.box.y1) / 2).sort((a, b) => a - b);
+      const tall = words.map((word) => word.box.y1 - word.box.y0).sort((a, b) => a - b);
+      const at = (values: number[]) => values[Math.floor(values.length / 2)];
+      const price = words.findLast((word) => AMOUNT.test(word.text));
+      // The price matters most, then how much of the name was clear.
+      const sure = (price?.confidence ?? 0) / 100 + legibility([words]);
+      return [{ words: [...words], middle: at(middles), height: at(tall), sure }];
+    });
+  const merged = lines(first);
+  for (const line of lines(second)) {
+    const same = merged.findIndex(
+      ({ middle, height }) => Math.abs(middle - line.middle) < Math.min(height, line.height) * 0.6,
+    );
+    if (same < 0 ? line.sure > 1 : line.sure > merged[same].sure) {
+      merged.splice(same < 0 ? merged.length : same, same < 0 ? 0 : 1, line);
+    }
+  }
+  return merged.sort((a, b) => a.middle - b.middle).map(({ words }) => words);
+}
+
+/**
+ * The part of the picture with print the reader was sure of, and a little room around it. A price
+ * counts even when it is faint, or the closer look would lose the whole column.
+ */
+export function printArea(rows: Rows, { width, height }: { width: number; height: number }): Box {
+  const sure = rows
+    .flat()
+    .filter(
+      (word) => isSure(word) || (word.confidence > 30 && /\d{3}|\d[.,]\d/.test(word.text) && AMOUNT.test(word.text)),
+    );
+  const area = around(sure.map(({ box }) => box));
+  if (!area || sure.length < 5) return { x0: 0, y0: 0, x1: width, y1: height };
+  const [side, end] = [width * 0.06, height * 0.06];
+  return {
+    x0: Math.max(0, area.x0 - side),
+    y0: Math.max(0, area.y0 - end),
+    x1: Math.min(width, area.x1 + side),
+    y1: Math.min(height, area.y1 + end),
+  };
 }
 
 const letters = (text: string) => text.replace(/[^\p{L}]/gu, "").length;
@@ -310,7 +382,10 @@ const DATE =
   /\b\d{1,2}(?:[-/.]\d{1,2}[-/.]|[-/. ]?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-/., ]*)\d{2,4}\b/i;
 const TIME = /\b\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]m)?\b/i;
 
-/** Drops specks left of the printing, where the edge of the paper or the table was read as writing. */
+/**
+ * Drops specks, which are creases, or the edge of the paper or the table read as writing. Left of
+ * the printing a little doubt is enough. Among it, only what the reader could hardly see goes.
+ */
 function withoutSpecks(rows: readonly (readonly Word[])[]): Word[][] {
   const starts = rows
     .flatMap((row) => row.find((word) => letters(word.text) >= 3)?.box.x0 ?? [])
@@ -318,7 +393,7 @@ function withoutSpecks(rows: readonly (readonly Word[])[]): Word[][] {
   const margin = starts[Math.floor(starts.length * 0.2)] ?? 0;
   return rows.map((row) =>
     row.filter(
-      ({ text, confidence, box }) => !(text.length <= 2 && confidence < 60 && box.x1 < margin),
+      ({ text, confidence, box }) => !(text.length <= 2 && confidence < (box.x1 < margin ? 60 : 30)),
     ),
   );
 }
@@ -345,6 +420,7 @@ function findSigns(rows: Rows): { sure: Set<Word>; possible: Word[] } | null {
   const possible: Word[] = [];
   let amounts = 0;
   let signed = 0;
+  let seen = 0;
   for (const row of rows) {
     const last = row.findLast((word) => /\d/.test(word.text));
     for (const [index, word] of row.entries()) {
@@ -352,9 +428,16 @@ function findSigns(rows: Rows): { sure: Set<Word>; possible: Word[] } | null {
       if (/^\D?\d?$|^\d{6,}$/.test(word.text)) continue; // A count, or a PIN code in the address.
       amounts += 1;
       const before = row[index - 1];
-      if (before && isLoneSign(before)) sure.add(before);
-      else if (SIGN_AS_SYMBOL.test(word.text)) sure.add(word);
-      else if (word.wideStart) signed += 1;
+      if (before && isLoneSign(before)) {
+        sure.add(before);
+        seen += 1;
+      } else if (SIGN_AS_SYMBOL.test(word.text)) {
+        sure.add(word);
+        seen += 1;
+      } else if (word.wideStart) {
+        signed += 1;
+        seen += 1;
+      }
       else if (/^\d{2}/.test(word.text)) {
         possible.push(word);
         if ((word.weakStart ?? 0) > WEAK) sure.add(word);
@@ -362,7 +445,8 @@ function findSigns(rows: Rows): { sure: Set<Word>; possible: Word[] } | null {
     }
   }
   signed += sure.size;
-  return signed >= 2 && signed * 2 >= amounts ? { sure, possible } : null;
+  // Blurred digits look weak too. Unless signs were seen as signs, nearly every amount has to.
+  return signed >= 2 && signed >= amounts * (seen >= 2 ? 0.5 : 0.8) ? { sure, possible } : null;
 }
 
 const withoutSigns = (rows: Rows, signs: ReadonlySet<Word>): Rows =>
@@ -445,6 +529,8 @@ function readRows(rows: Rows): ReadBill {
     if (TOTAL.test(text)) return "total";
     if (PLAIN_TOTAL.test(text)) return "plain total";
     if (CHARGE.test(text)) return "charge";
+    // A crease or a fuzzy logo can end in a stray digit, which is not a price.
+    if (legibility([tokens]) < 0.5 && /^\D*\d{1,2}\D*$/.test(draft.numbers.at(-1)!.text)) return "note";
     // The times sign in "2 x 420.00" is sometimes read as "xX", which is not a dish.
     return letters(draft.name) >= 2 && !/^[x×\s]+$/i.test(draft.name) ? "item" : "numbers";
   };

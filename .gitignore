@@ -45,3 +45,6 @@ next-env.d.ts
 
 # text reader, copied from node_modules by scripts/copy-reader.mjs
 /public/reader/
+
+.secrets/
+/amplify.local.json

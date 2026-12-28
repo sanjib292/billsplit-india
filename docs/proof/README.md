@@ -47,6 +47,10 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `47-question-before-after.jpg` | The split screen before, from the live site, and after, on the laptop |
 | `48-question-deploy.txt` | The new split screen deployed to preview and production, every address open, and the account still on the free plan |
 | `49-question-live-checks.txt` | The 66 checks, all 30 test photos and the slow phone timing on production, the one photo miss included |
+| `50-live-table-rules.txt` | 41 rules of the live table database, tested as a stranger. On a laptop, not deployed |
+| `51-live-table-phones.txt` | 35 checks with several phones at one table, and the older 66 with and without a database. On a laptop, not deployed |
+| `52-real-bills.txt` | 24 photos of real bills, 8 read fully right, every miss listed |
+| `53-live-table.jpg` | The code, a friend, the payer and the pay button, from the run in file 51 |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 
@@ -62,4 +66,7 @@ The test photos are drawings of made-up bills, made in Chrome by `tests/photos/m
 | Static hosting needs `routes` and `spa_fallback` for addresses that match no file | `core-routes.md` | Both set in `amplify.jsonc`, after direct links gave a 404 |
 | Deploy goes to preview by default, production needs the owner's yes | `SKILL.md`, `deployment-deploy.md` | Asked first. The owner said yes, and production went live on 28 Dec 2026 |
 | The build role has broad AWS access | `SKILL.md` | Few dependencies, lock file kept in the repo |
+| Adding a backend drops `routes`, put them back | `backend-add.md` | Put back, with the comments. A test checks the routes |
+| Row level security on every table, functions with an empty `search_path`, no default grants | `backend-auth-grants-rls.md` | Done, and the tables sit in a schema the Data API does not serve |
+| A static bundle gets the backend address through Next.js `env` | `backend-page-with-login.md` | Done in `next.config.ts` |
 | `amplify.jsonc` has no headers setting, and a static site cannot set response headers | `core-routes.md` | Accepted for now. A content security policy can go in a meta tag, tested with OCR |

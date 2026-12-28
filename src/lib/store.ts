@@ -3,18 +3,20 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { Bill } from "./bills";
 import { parseDraft, PHOTO_BILL_ID, toBill, type Draft } from "./photo/draft";
+import type { Payee } from "./live/table";
 import { parseSession, type Session } from "./session";
 import { DEMO_PAYEE_NAME, DEMO_UPI_ID } from "./upi";
 
 /**
- * Everything is saved on this device only. If the browser blocks storage (some private windows do),
- * the app keeps working from memory until the tab closes.
+ * Everything here is saved on this device. A bill goes online only when its payer opens a live
+ * table. If the browser blocks storage (some private windows do), the app keeps working from memory
+ * until the tab closes.
  */
 const PREFIX = "billsplit:v1:";
 const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
 
-function read(key: string): string | null {
+export function read(key: string): string | null {
   const held = memory.get(key);
   if (held !== undefined) return held;
   try {
@@ -24,7 +26,7 @@ function read(key: string): string | null {
   }
 }
 
-function write(key: string, value: string): void {
+export function write(key: string, value: string): void {
   try {
     window.localStorage.setItem(PREFIX + key, value);
     memory.delete(key);
@@ -34,7 +36,7 @@ function write(key: string, value: string): void {
   listeners.forEach((listener) => listener());
 }
 
-function remove(key: string): void {
+export function remove(key: string): void {
   memory.delete(key);
   try {
     window.localStorage.removeItem(PREFIX + key);
@@ -67,20 +69,29 @@ function subscribe(listener: () => void): () => void {
 
 const nothingSaved = () => null;
 
-function useSaved(key: string): string | null {
+export function useSaved(key: string): string | null {
   const snapshot = useCallback(() => read(key), [key]);
   return useSyncExternalStore(subscribe, snapshot, nothingSaved);
 }
 
 export type UpdateSession = (change: (session: Session) => Session) => void;
 
+/** Where a bill's live table is saved. Each photo has its own, since all photo bills share one id. */
+export const liveKey = (id: string) => `live:${id}`;
+
+const sessionKey = (bill: Bill) => `bill:${bill.id}`;
+export const readSession = (bill: Bill) => parseSession(read(sessionKey(bill)), bill);
+export function writeSession(bill: Bill, session: Session): void {
+  const next = JSON.stringify(session);
+  if (next !== read(sessionKey(bill))) write(sessionKey(bill), next);
+}
+
 export function useSession(bill: Bill): [Session, UpdateSession] {
-  const key = `bill:${bill.id}`;
-  const raw = useSaved(key);
+  const raw = useSaved(sessionKey(bill));
   const session = useMemo(() => parseSession(raw, bill), [raw, bill]);
   const update = useCallback<UpdateSession>(
-    (change) => write(key, JSON.stringify(change(parseSession(read(key), bill)))),
-    [key, bill],
+    (change) => writeSession(bill, change(readSession(bill))),
+    [bill],
   );
   return [session, update];
 }
@@ -108,7 +119,12 @@ export const saveChecking = (draft: Draft) => write(CHECKING, JSON.stringify(dra
 
 /** Starts splitting this bill. Who had what is kept if it is the same photo, only corrected. */
 export function finishChecking(draft: Draft): void {
-  if (parseDraft(read(CHECKED))?.scanId !== draft.scanId) remove(`bill:${PHOTO_BILL_ID}`);
+  const before = parseDraft(read(CHECKED));
+  if (before?.scanId !== draft.scanId) {
+    remove(`bill:${PHOTO_BILL_ID}`);
+    // Friends at the last bill's table keep it until it ends. They never see this one.
+    if (before) remove(liveKey(before.scanId));
+  }
   write(CHECKED, JSON.stringify(draft));
   remove(CHECKING);
 }
@@ -125,7 +141,7 @@ export function usePhotoBill(): Bill | null {
   }, [raw]);
 }
 
-export type Payee = { upiId: string; name: string };
+export const readPayee = () => parsePayee(read("payee"));
 
 function parsePayee(raw: string | null): Payee {
   const demo = { upiId: DEMO_UPI_ID, name: DEMO_PAYEE_NAME };

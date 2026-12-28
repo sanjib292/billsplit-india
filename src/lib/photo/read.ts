@@ -1,4 +1,4 @@
-import type { Worker } from "tesseract.js";
+import type { PSM, Worker } from "tesseract.js";
 import {
   type Box,
   DEEP_SHADOW_LEVEL,
@@ -9,7 +9,17 @@ import {
   toGrey,
   type Grey,
 } from "./prepare";
-import { addsUp, legibility, readReceipt, type ReadBill, type Word } from "./receipt";
+import {
+  addsUp,
+  foodLegibility,
+  isUpright,
+  legibility,
+  mergeLooks,
+  printArea,
+  readReceipt,
+  type ReadBill,
+  type Word,
+} from "./receipt";
 
 export type PhotoProblem = "not-a-picture" | "too-small" | "no-reader" | "no-bill";
 
@@ -34,6 +44,12 @@ const LONGEST = 2600;
 const PAPER_WIDTH = 1500;
 /** Real print comes back at 0.9 or more. Shadows and sideways photos read as gibberish below this. */
 const LEGIBLE = 0.65;
+const CLOSE_UP = 0.5;
+/** After this long, a bill that is clear but does not add up goes to the payer to fix. */
+const PATIENCE = 12_000;
+/** How the reader expects the print to be laid out. The library only has these names once loaded. */
+const ONE_BLOCK = "6" as PSM;
+const ONE_COLUMN = "4" as PSM;
 
 type OnProgress = (part: number, step: "download" | "read") => void;
 
@@ -58,7 +74,7 @@ async function download(url: string, signal: AbortSignal, onBytes: (bytes: numbe
 }
 
 async function startReader(files: string): Promise<Worker> {
-  const [{ createWorker, OEM, PSM }, { simd, relaxedSimd }] = await Promise.all([
+  const [{ createWorker, OEM }, { simd, relaxedSimd }] = await Promise.all([
     import("tesseract.js"),
     import("wasm-feature-detect"),
   ]);
@@ -94,8 +110,10 @@ async function startReader(files: string): Promise<Worker> {
       errorHandler: () => {}, // Failures come back through the promises below.
     });
     await worker.setParameters({
-      tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+      tessedit_pageseg_mode: ONE_BLOCK,
       preserve_interword_spaces: "1",
+      // The reader's working notes would otherwise show up as errors in the browser's console.
+      debug_file: "/dev/null",
     });
     loaded = true;
     return worker;
@@ -211,19 +229,38 @@ function startOf([first, ...rest]: Symbols): Pick<Word, "weakStart" | "wideStart
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-type Look = { bill: ReadBill; legible: number; turn: number; upright: HTMLCanvasElement };
+type Look = {
+  bill: ReadBill;
+  rows: Word[][];
+  clear: boolean;
+  turn: number;
+  upright: HTMLCanvasElement;
+  even: HTMLCanvasElement;
+};
 
-const score = ({ bill, legible }: Look) =>
-  (legible < LEGIBLE ? -5000 : 0) +
+const score = ({ bill, clear }: Look) =>
+  (clear ? 0 : -5000) +
   (addsUp(bill) ? 1000 : 0) +
   bill.items.length * 10 -
   bill.items.filter((item) => item.doubt).length * 3 +
   (bill.totalPaise === null ? 0 : 20);
 
+/** A bill that adds up was read well, whatever the logo above it came out as. */
+const isClear = (rows: Word[][], bill: ReadBill) =>
+  addsUp(bill) || Math.max(legibility(rows), foodLegibility(rows, bill)) >= LEGIBLE;
+
+/** Cuts out one part of a picture, at half its size. The reader sees some faint lines better small. */
+function closeUp(from: HTMLCanvasElement, { x0, y0, x1, y1 }: Box) {
+  const { canvas, context } = surface((x1 - x0) * CLOSE_UP, (y1 - y0) * CLOSE_UP);
+  context.drawImage(from, x0, y0, x1 - x0, y1 - y0, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /**
  * Reads a photo of a bill on this device. If the first look is gibberish it tries the photo the
- * other ways up, and if it does not add up it looks again for print in deep shadow. A photo that
- * stays gibberish is refused, never passed off as food.
+ * other ways up. If the bill does not add up it looks closer at the print, without the table around
+ * it, and then for print in deep shadow. A photo that stays gibberish is refused, never passed off
+ * as food.
  */
 export async function readPhoto(file: Blob, onProgress: OnProgress): Promise<Reading> {
   const photo = await decode(file);
@@ -239,15 +276,13 @@ export async function readPhoto(file: Blob, onProgress: OnProgress): Promise<Rea
     onDownload = null;
     onProgress(done, "read");
 
-    const look = async (turn: number, tableLevel: number): Promise<Look> => {
-      await pause(); // Lets the page draw before the heavy work.
-      const { upright, even } = clean(photo, turn, tableLevel);
-      const [from, room] = [done, (1 - done) * 0.7];
+    const recognise = async (picture: HTMLCanvasElement): Promise<Word[][]> => {
+      const [from, room] = [done, (1 - done) * 0.6];
       onPart = (part) => onProgress(from + part * room, "read");
-      const { data } = await worker.recognize(even, {}, { text: false, blocks: true });
+      const { data } = await worker.recognize(picture, {}, { text: false, blocks: true });
       onPart = null;
       done = from + room;
-      const rows = (data.blocks ?? []).flatMap((block) =>
+      return (data.blocks ?? []).flatMap((block) =>
         block.paragraphs.flatMap((paragraph) =>
           paragraph.lines.map((line) =>
             line.words.map(({ text, confidence, bbox, symbols }): Word => {
@@ -258,30 +293,73 @@ export async function readPhoto(file: Blob, onProgress: OnProgress): Promise<Rea
           ),
         ),
       );
-      return { bill: readReceipt(rows), legible: legibility(rows), turn, upright };
+    };
+    const judge = (rows: Word[][], from: Pick<Look, "turn" | "upright" | "even">): Look => {
+      const bill = readReceipt(rows);
+      return { ...from, rows, bill, clear: isClear(rows, bill) };
+    };
+    const look = async (turn: number, tableLevel: number): Promise<Look> => {
+      await pause(); // Lets the page draw before the heavy work.
+      const cleaned = clean(photo, turn, tableLevel);
+      return judge(await recognise(cleaned.even), { turn, ...cleaned });
+    };
+    const lookCloser = async (last: Look, layout: PSM): Promise<Look> => {
+      const area = printArea(last.rows, last.even);
+      await worker.setParameters({ tessedit_pageseg_mode: layout });
+      try {
+        const rows = await recognise(closeUp(last.even, area));
+        const back = (value: number, start: number) => start + value / CLOSE_UP;
+        const placed = rows.map((row) =>
+          row.map((word) => ({
+            ...word,
+            box: {
+              x0: back(word.box.x0, area.x0),
+              y0: back(word.box.y0, area.y0),
+              x1: back(word.box.x1, area.x0),
+              y1: back(word.box.y1, area.y0),
+            },
+          })),
+        );
+        return judge(placed, last);
+      } finally {
+        await worker.setParameters({ tessedit_pageseg_mode: ONE_BLOCK });
+      }
     };
 
+    const started = performance.now();
     let best = await look(0, TABLE_LEVEL);
-    const again = async (turn: number, tableLevel: number) => {
-      const next = await look(turn, tableLevel);
+    const settled = () =>
+      addsUp(best.bill) || (best.clear && performance.now() - started > PATIENCE);
+    const consider = (next: Look) => {
       if (score(next) > score(best)) best = next;
     };
-    for (const turn of [90, 270, 180]) {
-      if (best.legible < LEGIBLE) await again(turn, TABLE_LEVEL);
+    const turnIt = async () => {
+      for (const turn of [90, 270, 180]) {
+        if (!best.clear) consider(await look(turn, TABLE_LEVEL));
+      }
+    };
+    const upright = isUpright(best.rows);
+    if (!upright) await turnIt();
+    for (const layout of [ONE_BLOCK, ONE_COLUMN]) {
+      if (settled()) break;
+      const last = best;
+      const closer = await lookCloser(last, layout);
+      consider(closer);
+      consider(judge(mergeLooks(last.rows, closer.rows), last));
     }
-    if (!addsUp(best.bill)) await again(best.turn, DEEP_SHADOW_LEVEL);
-    if (best.legible < LEGIBLE || best.bill.items.length === 0) throw new PhotoError("no-bill");
+    if (!settled()) consider(await look(best.turn, DEEP_SHADOW_LEVEL));
+    if (upright) await turnIt();
+    if (!best.clear || best.bill.items.length === 0) throw new PhotoError("no-bill");
 
-    const { upright } = best;
     const picture = await new Promise<Blob | null>((resolve) =>
-      upright.toBlob(resolve, "image/jpeg", 0.75),
+      best.upright.toBlob(resolve, "image/jpeg", 0.75),
     );
     return {
       bill: best.bill,
       picture: {
         url: picture ? URL.createObjectURL(picture) : "",
-        width: upright.width,
-        height: upright.height,
+        width: best.upright.width,
+        height: best.upright.height,
       },
     };
   } finally {

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { Bill } from "@/lib/bills";
-import { formatPaise, formatPrinted } from "@/lib/money";
+import type { Payee } from "@/lib/live/table";
+import { useHost } from "@/lib/live/use-host";
+import { formatPaise } from "@/lib/money";
 import { qrShape } from "@/lib/qr";
 import {
   isSettled,
@@ -16,63 +18,13 @@ import {
 } from "@/lib/session";
 import { shareQr } from "@/lib/share-qr";
 import { splitBill, type Share } from "@/lib/split";
-import { usePayee, useSession, type Payee } from "@/lib/store";
 import { DEMO_UPI_ID, paymentNote, upiIdProblem, upiLink } from "@/lib/upi";
+import { PayeeFields } from "./payee-fields";
 import { SaunfTab, toneStyle } from "./saunf";
+import { ShareLines } from "./share-lines";
 import { TopBar } from "./top-bar";
 
 const slipButton = "min-h-12 rounded-md px-4 font-semibold";
-
-function PayeeFields({ payee, onChange }: { payee: Payee; onChange: (payee: Payee) => void }) {
-  const problem = upiIdProblem(payee.upiId);
-  const isDemo = payee.upiId.trim() === DEMO_UPI_ID;
-  return (
-    <section aria-label="Where the money goes" className="text-white">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="font-semibold">Your UPI ID</span>
-          <input
-            id="upi-id"
-            value={payee.upiId}
-            onChange={(event) => onChange({ ...payee, upiId: event.target.value })}
-            aria-invalid={problem !== null}
-            aria-describedby="upi-help"
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="email"
-            placeholder="name@bank"
-            className="mt-1 min-h-12 w-full rounded-md bg-slip px-3 text-base text-ink outline-white placeholder:text-ink-soft"
-          />
-        </label>
-        <label className="block">
-          <span className="font-semibold">Name your friends will see</span>
-          <input
-            value={payee.name}
-            maxLength={40}
-            onChange={(event) => onChange({ ...payee, name: event.target.value })}
-            autoComplete="off"
-            className="mt-1 min-h-12 w-full rounded-md bg-slip px-3 text-base text-ink outline-white"
-          />
-        </label>
-      </div>
-      <p
-        id="upi-help"
-        className="mt-2 leading-snug text-folder-soft"
-        role={problem ? "alert" : undefined}
-      >
-        {problem ? (
-          <strong className="font-semibold text-white">{problem}</strong>
-        ) : isDemo ? (
-          "This is a demo ID, not a real account, so do not pay it. Type your own to collect for real."
-        ) : (
-          "Saved on this device only."
-        )}
-      </p>
-    </section>
-  );
-}
 
 function ShareSlip({
   bill,
@@ -248,37 +200,7 @@ function ShareSlip({
         {status}
       </p>
 
-      {paise > 0 && (
-        <div className="mt-5 border-t border-dashed border-ink/30 pt-3 font-mono text-sm">
-          <dl>
-            {share.lines.map((line) => (
-              <div key={line.itemId} className="flex justify-between gap-3 py-0.5">
-                <dt>
-                  {line.name}
-                  {line.sharedBy > 1 && (
-                    <span className="text-ink-soft">, shared by {line.sharedBy}</span>
-                  )}
-                </dt>
-                <dd>{formatPrinted(line.paise)}</dd>
-              </div>
-            ))}
-          </dl>
-          <dl className="mt-2 border-t border-dashed border-ink/30 pt-2">
-            {[...share.charges, { label: "Tip", paise: share.tipPaise }]
-              .filter((line) => line.paise !== 0)
-              .map((line, index) => (
-                <div key={index} className="flex justify-between gap-3 py-0.5">
-                  <dt>{line.label}</dt>
-                  <dd>{formatPrinted(line.paise)}</dd>
-                </div>
-              ))}
-          </dl>
-          <p className="mt-1 flex justify-between gap-3 border-t border-ink/30 pt-2 text-base font-semibold">
-            <span>{person.name}</span>
-            <span>{formatPrinted(paise)}</span>
-          </p>
-        </div>
-      )}
+      {paise > 0 && <ShareLines name={person.name} share={share} />}
     </section>
   );
 }
@@ -286,10 +208,12 @@ function ShareSlip({
 function Ledger({
   session,
   shares,
+  saysPaid,
   totalPaise,
   onToggle,
 }: {
   session: Session;
+  saysPaid: Record<string, number>;
   shares: Share[];
   totalPaise: number;
   onToggle: (person: Person, share: Share) => void;
@@ -317,7 +241,9 @@ function Ledger({
                 <span className="block font-semibold">{person.name}</span>
                 <span className="text-folder-soft tabular-nums">
                   {formatPaise(share.totalPaise)}
-                  {changed && `, was ${formatPaise(paidBefore)} when settled`}
+                  {changed
+                    ? `, was ${formatPaise(paidBefore)} when settled`
+                    : !settled && saysPaid[person.id] === share.totalPaise && ", says it is paid"}
                 </span>
               </span>
               {person.id === PAYER_ID ? (
@@ -370,8 +296,7 @@ function NothingToCollect({
 }
 
 export function CollectScreen({ bill }: { bill: Bill }) {
-  const [session, update] = useSession(bill);
-  const [payee, setPayee] = usePayee();
+  const { session, update, payee, setPayee, live } = useHost(bill);
   const [chosen, setChosen] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
@@ -503,6 +428,7 @@ export function CollectScreen({ bill }: { bill: Bill }) {
           <Ledger
             session={session}
             shares={split.shares}
+            saysPaid={live.saysPaid}
             totalPaise={split.totalPaise}
             onToggle={(friend, share) =>
               isSettled(session, friend.id, share.totalPaise)

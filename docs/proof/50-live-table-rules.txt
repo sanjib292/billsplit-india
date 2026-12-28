@@ -1,0 +1,54 @@
+2026-12-28 18:10:14 IST
+The database rules of Live table, tested as a stranger with only the public key.
+Amplify's local stack on a laptop. Not deployed.
+
+$ aws amplifygen3 local migration list --output json
+{"ok": true, "data": {"target": "local", "migrations": [{"id": "20261228123000_live_table", "name": "live_table", "applied": "yes", "applied_at": "2026-12-28 12:23:59.339828+00", "drift": null}], "applied": ["20261228123000_live_table"], "pending": []}}
+
+$ aws amplifygen3 local db lint --level warning --output json
+[]
+
+$ npm run journey:rules -- http://localhost:3001 <local public key> --flood
+ok   the payer can open a table
+ok   nobody can list live_tables
+ok   nobody can list live_people
+ok   nobody can list live_picks
+ok   the inner function live_view is out of reach
+ok   the inner function hold_table is out of reach
+ok   the inner function add_people is out of reach
+ok   the inner function add_picks is out of reach
+ok   a made-up link shows nothing
+ok   a view never carries a key
+ok   a friend can take a name the payer added
+ok   nobody can take it again
+ok   nobody can sit down as the payer
+ok   the same name cannot join twice
+ok   an empty name is refused
+ok   a very long name is refused
+ok   a friend can join with a new name
+ok   a friend can tap a dish
+ok   tapping it twice counts once
+ok   nobody can tap for someone else
+ok   nobody can tap for the payer
+ok   a dish that is not on the bill is ignored
+ok   four taps in the same instant all count
+ok   a friend cannot act as the payer
+ok   the payer and a friend can tap at once
+ok   a friend can say they paid
+ok   only the payer can settle
+ok   settling can be undone
+ok   taking a friend off takes their taps too, and the payer stays
+ok   their phone is told
+ok   fixing the bill drops taps on a dish that is gone
+ok   a huge bill is refused
+ok   a bill with no dishes is refused
+ok   a tip below zero is refused
+ok   ten people fit, even if everyone joins at once
+ok   each has an id and colour of their own
+ok   a friend cannot close the table
+ok   the payer can
+ok   then the bill is gone
+ok   and taps are refused
+ok   nobody can fill the database with tables
+
+Every rule holds

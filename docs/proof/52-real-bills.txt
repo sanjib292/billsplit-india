@@ -1,0 +1,43 @@
+2026-12-28 18:10:14 IST
+24 photos of real restaurant bills, never used to tune the reader. From the CORD v2 test set,
+Clova AI, CC BY 4.0, https://huggingface.co/datasets/naver-clova-ix/cord-v2
+The photos are fetched when the test runs and are not kept in this repo.
+
+$ npm run journey:real -- http://localhost:3102
+miss bill 4: 0 of 3 dish prices, refused, asks for a better photo
+miss bill 6: 0 of 3 dish prices, refused, asks for a better photo
+miss bill 14: 4 of 6 dish prices, the payer has lines to fix
+ok   bill 16: 2 of 2 dish prices
+miss bill 20: 0 of 5 dish prices, refused, asks for a better photo
+ok   bill 22: 2 of 2 dish prices
+miss bill 23: 0 of 2 dish prices, refused, asks for a better photo
+ok   bill 25: 3 of 3 dish prices
+ok   bill 27: 2 of 2 dish prices
+ok   bill 28: 3 of 3 dish prices
+miss bill 29: 4 of 6 dish prices, the payer has lines to fix
+ok   bill 31: 2 of 2 dish prices
+miss bill 33: 2 of 3 dish prices, the payer has lines to fix
+miss bill 35: 4 of 4 dish prices, the payer has lines to fix
+miss bill 38: 8 of 9 dish prices, the payer has lines to fix
+miss bill 39: 0 of 3 dish prices, refused, asks for a better photo
+miss bill 40: 0 of 2 dish prices, refused, asks for a better photo
+ok   bill 46: 2 of 2 dish prices
+miss bill 49: 0 of 2 dish prices, refused, asks for a better photo
+miss bill 51: 4 of 4 dish prices, the payer has lines to fix
+ok   bill 55: 2 of 2 dish prices
+miss bill 57: 0 of 2 dish prices, refused, asks for a better photo
+miss bill 59: 0 of 9 dish prices, refused, asks for a better photo
+miss bill 69: 2 of 3 dish prices, the payer has lines to fix
+
+46 of 84 dish prices right
+8 of 24 bills with every dish price right and nothing extra
+9 refused
+0 wrong while the app said every line adds up
+exit 0
+
+$ npm run journey:photos -- http://localhost:3102   (our own 30 drawn photos, same build)
+30 of 30 bills with every amount right
+156 of 156 item lines with the right quantity and amount
+154 of 156 item names exactly right
+Requests to any other site: none
+exit 0

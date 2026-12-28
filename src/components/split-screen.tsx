@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { lineTotal, type Bill, type BillItem } from "@/lib/bills";
+import { canGoLive } from "@/lib/live/api";
+import { useHost } from "@/lib/live/use-host";
 import { formatPaise, formatPrinted } from "@/lib/money";
 import {
   addPeople,
@@ -18,7 +20,7 @@ import {
   type Session,
 } from "@/lib/session";
 import { splitBill } from "@/lib/split";
-import { useSession } from "@/lib/store";
+import { LiveTable } from "./live-table";
 import { Saunf, SaunfDot, SaunfTab } from "./saunf";
 import { TipField } from "./tip-field";
 import { TopBar } from "./top-bar";
@@ -125,7 +127,7 @@ function showItem(id: string) {
 }
 
 export function SplitScreen({ bill }: { bill: Bill }) {
-  const [session, update] = useSession(bill);
+  const { session, update, payee, setPayee, live } = useHost(bill);
   /** The item the payer chose. Until they choose, the first one with no one on it is asked about. */
   const [picked, setPicked] = useState<string | null>(null);
   // A bill from a photo starts with only the payer on it, so ask who else was there.
@@ -187,6 +189,8 @@ export function SplitScreen({ bill }: { bill: Bill }) {
     <main className="mx-auto max-w-md px-4 lg:max-w-5xl">
       <TopBar back={{ href: "/", label: "All bills" }} />
       <div className="lg:grid lg:grid-cols-[27rem_1fr] lg:items-start lg:gap-14 lg:pb-16">
+        <div>
+        {canGoLive && <LiveTable people={session.people} payee={payee} onPayee={setPayee} live={live} />}
         <section aria-label="The bill" className="slip pt-6">
           <header className="px-5 text-center">
             <h1 className="text-2xl leading-tight font-bold">{bill.restaurant}</h1>
@@ -286,7 +290,8 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             </p>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                await live.close(); // Friends' taps would come straight back.
                 change(() => newSession(bill));
                 setPicked(null);
                 setEditing(null);
@@ -297,6 +302,7 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             </button>
           </div>
         </section>
+        </div>
 
         <section
           aria-label="People"
