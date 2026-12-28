@@ -1,0 +1,158 @@
+2026-12-28 17:05:16 IST
+$ npm run journey -- https://billsplit-india.amplify.app <folder>
+Testing https://billsplit-india.amplify.app
+ok  home opens with no sign-in
+ok  collecting too early explains itself
+ok  three sample bills
+ok  a shared link has a preview picture
+ok  a missing or repeated name is explained
+ok  a friend can be added
+ok  tapping a name again takes it off
+ok  removing a friend frees their items, and can be undone
+ok  a name still in the box counts when Done is tapped
+ok  a tip that is not a number is explained
+ok  a typed tip changes the total
+ok  a bill opens by asking who had the first item, with no one marked
+ok  Priya's QR scans to the amount on screen: am=571.25
+ok  the practice photo is read: 3.6s
+ok  an open line cannot be lost by splitting too soon
+ok  a line opens beside its strip of the photo, and a bad amount is explained
+ok  Arjun's QR scans to the amount on screen: am=571.25
+ok  a name goes on the item asked about, and only there
+ok  Zoya's QR scans to the amount on screen: am=571.25
+ok  Priya's QR scans to the amount on screen: am=497.67
+ok  a bill that does not add up cannot be split until it does
+ok  a stopped reading stays stopped
+ok  Gurpreet's QR scans to the amount on screen: am=571.25
+ok  Arjun's QR scans to the amount on screen: am=497.66
+ok  all shares add up to the bill plus tip: 1493
+ok  a broken file, a tiny picture, a blank one and a page of prose are all refused
+ok  the bill opens at the top
+ok  adding names brings back the first dish
+ok  Tenzin's QR scans to the amount on screen: am=571.25
+ok  all shares add up to the bill plus tip: 3427.5
+ok  a bill can be typed in without any photo
+ok  a bad UPI ID hides the QR and says how to fix it
+ok  fixing a line later keeps who had what
+ok  a new UPI ID goes into the QR
+ok  tapping an item on the bill asks about that one
+ok  changing the bill reopens a settled share
+ok  Zoya's QR scans to the amount on screen: am=626.56
+ok  a failed download is explained, and trying again works
+ok  Imran's QR scans to the amount on screen: am=626.56
+ok  a table of one is not a dead end
+ok  damaged saved data starts fresh
+ok  Tenzin's QR scans to the amount on screen: am=626.56
+ok  all shares add up to the bill plus tip: 3153
+ok  an unknown address gives a way back
+ok  works when the browser blocks storage, photos too
+ok  the photo bill survives a reload
+ok  the shared picture scans to the same link
+ok  taps made before the page is ready are kept
+ok  sample bill to QR in under 60 seconds: 10 taps, 28.1s with 1.2s pauses
+ok  pages change without a reload
+ok  home keeps the photo bill on top
+ok  the copied link matches
+ok  a bill with money still to collect is not replaced without warning
+ok  no photo or data left the device
+ok  settling by mistake can be undone
+ok  Meera's QR scans to the amount on screen: am=797.57
+ok  Farhan's QR scans to the amount on screen: am=676.97
+ok  Joseph's QR scans to the amount on screen: am=326.15
+ok  all shares add up to the bill plus tip: 2379
+ok  no sideways scroll at 320px
+ok  everyone can be marked settled: All settled. ₹1,800.69 is back with you.
+ok  the ledger survives a reload
+ok  home shows the bill as settled
+ok  no sideways scroll at 375px
+ok  no sideways scroll at 768px
+ok  no sideways scroll at 1280px
+66 checks passed, 0 failed, 0 browser errors
+
+$ npm run journey:photos -- https://billsplit-india.amplify.app <folder>
+ok   columns: Item, Qty, Rate, Amount
+       2.8s, the app said "Every line adds up"
+ok   numbered: Serial number first, long names wrap to a second line
+       3.4s, the app said "Every line adds up"
+ok   quantity-first: Quantity in front of the name, no rate column
+       2.9s, the app said "Every line adds up"
+ok   whole-rupees: Whole rupees, a discount, and drinks
+       1.9s, the app said "Every line adds up"
+ok   creased: Item, Qty, Rate, Amount on a creased slip
+       1.9s, the app said "Every line adds up"
+ok   far-away: Small in the frame, out of focus, low light
+       1.4s, the app said "Every line adds up"
+ok   blind-shade: Deep shadow across half the slip
+       1.9s, the app said "Every line adds up"
+ok   blind-sideways: Phone held sideways
+       3.4s, the app said "Every line adds up"
+ok   blind-faded: Worn printer, faded ink
+       1.4s, the app said "Every line adds up"
+ok   blind-white-table: White table, yellow light, whole rupees
+       1.4s, the app said "Every line adds up"
+ok   blind-crushed: Badly creased, long names, serial numbers
+       1.5s, the app said "It adds up. Look at one line"
+       wrong: "Lagan nu Custard" was read as "Lagan ny Custard"
+ok   blind-shaky: Shaky, small and tilted, no headings worth reading
+       1.4s, the app said "Every line adds up"
+ok   fresh-under: Dish on one line, quantity x rate on the next
+       1.4s, the app said "Every line adds up"
+ok   fresh-sections: Menu sections in capitals, pink paper
+       1.5s, the app said "Every line adds up"
+ok   fresh-plain: No headings, tax already in the prices
+       0.8s, the app said "Every line adds up"
+ok   fresh-long: Fifteen items, small print
+       1.9s, the app said "Every line adds up"
+ok   fresh-upside-down: Upside down, quantity first
+       6.1s, the app said "Every line adds up"
+ok   fresh-worst: Faded, creased, in shadow and tilted, all at once
+       1.4s, the app said "Every line adds up"
+ok   rupee-app: Rupee sign, no headings, an address with a PIN code
+       1.4s, the app said "Every line adds up"
+ok   rupee-rate: Rupee sign on the rate and the amount, in shadow
+       1.4s, the app said "Every line adds up"
+MISS rupee-dash: Whole rupees with a slash and dash, creased
+       1.4s, the app said "₹30.00 is missing"
+       wrong: charges 
+ok   rupee-spaced: Rupee sign with a space after it, faded
+       0.9s, the app said "Every line adds up"
+ok   rupee-threes: Rupee sign, with prices that really start with 3 and 7
+       1.4s, the app said "Every line adds up"
+ok   rupee-long: Rupee sign, ten items and a discount, far from the camera
+       2.0s, the app said "Every line adds up"
+ok   sign-crushed: Rupee sign, crushed and tilted, both columns
+       1.5s, the app said "Every line adds up"
+       wrong: "Missi Roti" was read as "Missi Rotl"
+ok   sign-upside-down: Rupee sign, no headings, photographed upside down
+       6.5s, the app said "Every line adds up"
+ok   sign-dim: Rupee sign, whole rupees, in a dim room
+       1.4s, the app said "Every line adds up"
+ok   sign-total-only: Rupee sign on the total only
+       1.4s, the app said "Every line adds up"
+ok   sign-under: Rupee sign, quantity and rate under the name, faded and in shadow
+       1.4s, the app said "Every line adds up"
+ok   sign-one-dish: Rupee sign and a single dish, with nothing else to check it against
+       0.9s, the app said "Every line adds up"
+
+29 of 30 bills with every amount right
+156 of 156 item lines with the right quantity and amount
+154 of 156 item names exactly right
+Requests to any other site: none
+
+First photo on a slow phone (slow 4G, processor slowed 4 times)
+tapped 1.1s
+screen responds 2.9s
+3.0s 0 Reading your bill
+7.5s 0.1 Getting the reader ready
+11.3s 0.2 Getting the reader ready
+14.9s 0.3 Getting the reader ready
+18.5s 0.4 Getting the reader ready
+22.1s 0.5 Getting the reader ready
+27.2s 0.66 Reading your bill
+27.5s 0.79 Reading your bill
+read 28.7s
+{
+  '/practice-bill.jpg': [ 210208, 0, 373, 0, 372 ],
+  '/reader/tesseract-core-relaxedsimd-lstm.wasm.js': [ 1442137 ],
+  '/reader/eng.traineddata.gz': [ 2956535 ]
+}

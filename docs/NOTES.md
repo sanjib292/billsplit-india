@@ -4,7 +4,12 @@ Raw material for the article. Newest day first. Facts only, no polish.
 
 ## 28 Dec 2026: one question at a time
 
-Tested on the laptop and in the iPhone simulator. Not deployed yet, so the live site still has the old order.
+Live and tested: https://billsplit-india.amplify.app
+
+- Preview first, then production with the same commit once the preview passed. Each built in 8 seconds.
+- On production, all 66 journey checks pass, a sample bill reaches its QR in 28 seconds, and the 30 test photos give the same result as before.
+- Safari was checked in the iPhone simulator on the laptop's copy, not on the live site.
+- Still the free plan, with $120 of credits before and after.
 
 ### Decision
 

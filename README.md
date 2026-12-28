@@ -101,7 +101,7 @@ The site is fully static. There is no server, database, account or tracking, so 
 
 ## Cost to run
 
-The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first eleven deploys took about 145 seconds of build time in total. A build takes 7 to 18 seconds. Real monthly usage will be added closer to submission.
+The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first thirteen deploys took about 160 seconds of build time in total. A build takes 7 to 18 seconds. Real monthly usage will be added closer to submission.
 
 ## Built with the AWS Agent Toolkit
 
