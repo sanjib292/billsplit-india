@@ -4,7 +4,7 @@ One friend pays the restaurant bill. Then they spend a week chasing everyone els
 
 Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancement`.
 
-> **Status, 28 Dec 2026:** the full journey works live with three sample bills: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled. Reading a photo of your own bill is not built yet.
+> **Status, 28 Dec 2026:** the full journey works live with three sample bills: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled. Reading a photo of your own bill works on a laptop and goes live with the next deploy.
 
 | Link | Where |
 | --- | --- |
@@ -18,6 +18,8 @@ Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancem
 2. Tap a person, then tap what they had. Tap an item for more than one person to share it.
 3. Tap the **Split equally** button for whatever is left.
 4. Tap **Show QR codes**. Each friend gets a QR for their exact share, and you mark them settled as they pay.
+
+To use your own bill, tap **Read my bill**. With no bill at hand, choose **Read our creased practice bill** there.
 
 The UPI ID is a demo, `billsplit.demo@example`. `example` is not a UPI handle we know of, so the QR scans but a payment to it should fail. Type your own ID to collect for real. A payment in a real UPI app has not been tested yet.
 
@@ -39,6 +41,10 @@ npm run typecheck
 npm run build
 ```
 
+`npm run dev` and `npm run build` first copy the text reader from `node_modules` into `public/reader`, which is not kept in Git.
+
+`npm run journey:photos -- <url>` puts all 18 test photos through the app and compares the result with what is really on each bill. `npm run photos` draws those photos again.
+
 `npm run journey -- <url>` walks the whole app in your installed Chrome at phone size, scans each QR from a screenshot, and checks the error states. Run `npm start` after a build to test it locally at http://localhost:3000.
 
 ## Deploy it to AWS Amplify
@@ -55,7 +61,18 @@ aws amplifygen3 deploy -e production
 
 In a new account, `app get` says the app does not exist yet. The first `deploy` creates it from [`amplify.jsonc`](amplify.jsonc) and prints a preview URL.
 
-Amplify runs `npm ci` and `npm run build`, then serves the `out` folder. A new page needs a line under `routes` in `amplify.jsonc`, and a test fails if a sample bill is missing one.
+Amplify runs `npm ci` and `npm run build`, then serves the `out` folder. A new page needs a line under `routes` in `amplify.jsonc`, and a test fails if one is missing.
+
+## How a photo becomes a bill
+
+1. **Find the paper.** The app crops to the slip, straightens it, divides out shadows and darkens faded ink.
+2. **Read it.** [Tesseract.js](https://github.com/naptha/tesseract.js) turns the picture into words, on the phone. The photo is never uploaded or saved.
+3. **Check it with maths.** Quantity times rate has to match each amount, and the lines have to match the total. An unclear digit is repaired only when the whole bill then adds up, and that line is marked for a look.
+4. **Let the payer fix it.** Every line can be tapped and compared with its strip of the photo. The bill can be split only once it adds up.
+
+On six new test photos the first try got every amount right on 5 bills, and 36 of 37 lines. The test photos are drawings made to look like phone photos. No photo from a real camera has been tested yet, and neither have handwritten bills or bills in Indian languages. The full results, including the misses, are in [`docs/NOTES.md`](docs/NOTES.md).
+
+The code is in [`src/lib/photo`](src/lib/photo).
 
 ## How the split works
 
@@ -73,11 +90,11 @@ The code is in [`src/lib/split.ts`](src/lib/split.ts), and its tests check 5,000
 | Hosting | AWS Amplify Gen 3, Basic plan | Preview live |
 | App | Next.js 16 App Router as a static export, TypeScript, Tailwind 4 | Working |
 | Money | Whole paise only, never decimals | Working |
-| Bill reading | Three built in sample bills. OCR in the browser is planned | Samples working |
+| Bill reading | Tesseract.js in the browser, served from our own site, with our own clean-up and checks. Three built in sample bills as well | Working on a laptop, not deployed yet |
 | Payment | One `upi://pay` QR per person, made in the browser with [uqr](https://github.com/unjs/uqr) | Working with a demo UPI ID |
 | Ledger | Kept in the browser's storage on the payer's own device | Working |
 
-The site is fully static. There is no server, database, account or tracking, so there is nothing to pay for per user, and names and amounts never leave the phone unless the payer shares a QR. The plan is to keep bill photos on the phone too.
+The site is fully static. There is no server, database, account or tracking, so there is nothing to pay for per user, and names and amounts never leave the phone unless the payer shares a QR. Bill photos stay on the phone too. The first photo downloads the reader, about 4.5 to 7 MB depending on whether the host compresses it.
 
 ## Cost to run
 
@@ -89,4 +106,4 @@ The `aws-amplify` skill from the [AWS Agent Toolkit](https://github.com/aws/agen
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). Tesseract.js and its engine are Apache 2.0, and their licence is copied beside the files the app serves.

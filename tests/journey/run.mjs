@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import jsQR from "jsqr";
 import { chromium, devices } from "playwright-core";
+import { photoBills, truth } from "../photos/bills.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const shots = process.argv[3];
@@ -30,8 +31,8 @@ async function open(options = {}) {
   const page = await context.newPage();
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("console", (message) => {
-    // The missing page check below asks for a 404 on purpose.
-    if (message.type() === "error" && !message.text().includes("404"))
+    // The checks below ask for a missing page, and block the reader's files, on purpose.
+    if (message.type() === "error" && !/404|ERR_FAILED|reader\//.test(message.text()))
       problems.push(message.text());
   });
   return page;
@@ -169,12 +170,12 @@ async function awkwardPath() {
   await dish.getByRole("button", { name: "Add friend" }).click();
   await dish.getByRole("button", { name: "Add", exact: true }).click();
   await dish.getByText("Type a name first.").waitFor();
-  await dish.getByLabel("Friend's name").fill("zoya");
+  await dish.getByLabel("Friends' names").fill("zoya");
   await page.keyboard.press("Enter");
   await dish.getByText("zoya is already on this bill.").waitFor();
   check("a missing or repeated name is explained", true);
   await snap(page, "name-error");
-  await dish.getByLabel("Friend's name").fill("Imran");
+  await dish.getByLabel("Friends' names").fill("Imran");
   await page.keyboard.press("Enter");
   await dish.getByRole("heading", { name: "Tap what Imran had" }).waitFor();
   check("a friend can be added", true);
@@ -255,6 +256,7 @@ async function awkwardPath() {
 
 async function blockedStorage() {
   const page = await open();
+  page.setDefaultTimeout(30_000);
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get() {
@@ -266,7 +268,209 @@ async function blockedStorage() {
   await page.getByRole("button", { name: "Split everything equally" }).click();
   await page.getByRole("link", { name: "Show QR codes" }).click();
   await page.locator("svg[data-upi]").waitFor();
-  check("works when the browser blocks storage", true);
+  await page.getByRole("link", { name: "BillSplit India" }).click();
+  await page.getByRole("link", { name: "Read my bill" }).click();
+  await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+  await page.getByRole("button", { name: "Split this bill" }).click();
+  await page.getByRole("heading", { name: "Who was at the table?" }).waitFor();
+  check("works when the browser blocks storage, photos too", true);
+  await page.context().close();
+}
+
+const photo = (id) => join(import.meta.dirname, `../photos/${id}.jpg`);
+const verdict = (page, text) =>
+  page.getByRole("region", { name: "Does it add up" }).getByRole("heading", { name: text }).waitFor();
+const readPage = (page) => page.getByRole("region", { name: "What was read" });
+
+/** From a photo to a scanned QR, with a mistake fixed on the way. */
+async function photoPath() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  const sent = [];
+  page.context().on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith("http") && url.origin !== new URL(base).origin) sent.push(url.origin);
+    // Next asks for its own pages early with GET and HEAD. Neither carries anything from the phone.
+    if (!["GET", "HEAD"].includes(request.method()) || request.postDataBuffer() || url.search.length > 40)
+      sent.push(`${request.method()} ${url.pathname}${url.search}`);
+  });
+  await page.goto(base);
+  await page.getByRole("link", { name: "Read my bill" }).click();
+  await page.getByRole("heading", { name: "Photograph the whole bill" }).waitFor();
+  await snap(page, "scan");
+  const started = Date.now();
+  await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+  await page.getByRole("heading", { name: /Reading your bill|Getting the reader ready/ }).waitFor();
+  await snap(page, "reading");
+  await verdict(page, "Every line adds up");
+  check("the practice photo is read", true, `${((Date.now() - started) / 1000).toFixed(1)}s`);
+  await snap(page, "check");
+
+  const read = readPage(page);
+  const biryani = read.getByRole("button", { name: /Chicken Biryani/ });
+  const amount = read.getByLabel("Amount for the line, in rupees");
+  const setBiryani = async (rupees) => {
+    await biryani.click();
+    await amount.fill(rupees);
+    await read.getByRole("button", { name: "Save" }).click();
+  };
+  await biryani.click();
+  await read.getByRole("img", { name: "This line on your photo" }).waitFor();
+  await snap(page, "fix-line");
+  await amount.fill("a lot");
+  await read.getByRole("button", { name: "Save" }).click();
+  await read.getByText("Type an amount like 240 or 72.50.").waitFor();
+  await read.getByRole("button", { name: "Cancel" }).click();
+  check("a line opens beside its strip of the photo, and a bad amount is explained", true);
+
+  await setBiryani("950");
+  await verdict(page, "₹100.00 is missing");
+  await snap(page, "missing");
+  await page.getByRole("button", { name: "Add an item for ₹100.00" }).click();
+  await verdict(page, "Every line adds up");
+  await read.getByRole("button", { name: /Missed item/ }).click();
+  await read.getByRole("button", { name: "Remove" }).click();
+  await setBiryani("1150");
+  await verdict(page, "₹100.00 too much");
+  await page.getByRole("button", { name: "Take ₹100.00 off as a discount" }).click();
+  await verdict(page, "Every line adds up");
+  await read.getByRole("button", { name: /Discount/ }).click();
+  await read.getByRole("button", { name: "Remove" }).click();
+  await setBiryani("1050");
+  await verdict(page, "Every line adds up");
+  check("a bill that does not add up cannot be split until it does", true);
+
+  await page.getByRole("button", { name: "Split this bill" }).click();
+  await page.getByRole("heading", { name: "Who was at the table?" }).waitFor();
+  await snap(page, "who");
+  await page.getByLabel("Friends' names").fill("Zoya, Imran, Tenzin");
+  await page.keyboard.press("Enter");
+  const bill = page.getByRole("region", { name: "The bill" });
+  await bill.getByRole("button", { name: /Kulfi Falooda/ }).click();
+  await page.getByRole("button", { name: "Split the other 5 equally" }).click();
+  await snap(page, "photo-split");
+  await page.getByRole("link", { name: "Fix a line on this bill" }).click();
+  await read.getByRole("button", { name: /Masala Papad/ }).click();
+  await read.getByLabel("Item", { exact: true }).fill("Papad for the table");
+  await read.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Split this bill" }).click();
+  await bill.getByRole("button", { name: /Papad for the table.*Everyone/ }).waitFor();
+  check("fixing a line later keeps who had what", true);
+  await page.getByRole("link", { name: "Show QR codes" }).click();
+  await page.locator("svg[data-upi]").waitFor();
+  await snap(page, "photo-collect");
+  await checkShares(page, ["Zoya", "Imran", "Tenzin"], 315300);
+
+  await page.reload();
+  await page.locator("svg[data-upi]").waitFor();
+  check("the photo bill survives a reload", true);
+  await page.goto(base);
+  await page.getByRole("link", { name: /SAMPLE SPICE CANTEEN/i }).waitFor();
+  check("home keeps the photo bill on top", (await page.locator("main li a").count()) === 4);
+  await snap(page, "home-with-photo");
+  await page.goto(`${base}/scan`);
+  await page.getByText("A new bill replaces your last one.").waitFor();
+  check("a bill with money still to collect is not replaced without warning", true);
+  check("no photo or data left the device", sent.length === 0, sent.join(", "));
+  await page.context().close();
+}
+
+/** A discount has to come off everyone's share fairly, all the way to the QR. */
+async function discountPhoto() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  await page.goto(`${base}/scan`);
+  await page.getByLabel("Choose a photo").setInputFiles(photo("whole-rupees"));
+  await page.getByRole("button", { name: "Split this bill" }).click();
+  await page.getByLabel("Friends' names").fill("Priya, Arjun");
+  await page.keyboard.press("Enter");
+  await page.getByRole("region", { name: "The bill" }).getByRole("listitem").first().click();
+  await page.getByRole("button", { name: /^Split the other/ }).click();
+  await page.getByRole("link", { name: "Show QR codes" }).click();
+  await page.locator("svg[data-upi]").waitFor();
+  const bill = photoBills.find(({ id }) => id === "whole-rupees");
+  await checkShares(page, ["Priya", "Arjun"], truth(bill).totalPaise);
+  await page.context().close();
+}
+
+/** Everything that can go wrong with a photo leads somewhere useful. */
+async function photoProblems() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  await page.goto(`${base}/bill/photo/collect`);
+  await page.getByRole("heading", { name: "No bill has been read on this device" }).waitFor();
+  await page.getByRole("link", { name: "Read my bill" }).click();
+  const choose = page.getByLabel("Choose a photo");
+  const failure = (name) => page.getByRole("alert").getByRole("heading", { name }).waitFor();
+  const picture = (width, height, draw) =>
+    page.evaluate(
+      async ([w, h, text]) => {
+        const canvas = new OffscreenCanvas(w, h);
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#c8b28c";
+        context.fillRect(0, 0, w, h);
+        context.fillStyle = "#222";
+        context.font = "40px serif";
+        text.split("|").forEach((line, i) => context.fillText(line, 60, 120 + i * 70));
+        const blob = await canvas.convertToBlob({ type: "image/png" });
+        return Array.from(new Uint8Array(await blob.arrayBuffer()));
+      },
+      [width, height, draw],
+    );
+  const put = async (bytes, name = "photo.png", mimeType = "image/png") =>
+    choose.setInputFiles({ name, mimeType, buffer: Buffer.from(bytes) });
+
+  await put(Buffer.from("not a picture"), "bill.jpg", "image/jpeg");
+  await failure("This browser could not open that file");
+  await snap(page, "not-a-picture");
+  await put(await picture(120, 90, ""));
+  await failure("That picture is too small to read");
+  await put(await picture(1000, 1300, ""));
+  await failure("No bill lines were found in that photo");
+  await put(await picture(1000, 1300, "The evening was warm and the|road ran on beside the river|until the lamps were lit"));
+  await failure("No bill lines were found in that photo");
+  check("a broken file, a tiny picture, a blank one and a page of prose are all refused", true);
+
+  await choose.setInputFiles(photo("blind-sideways"));
+  await page.getByRole("button", { name: "Stop reading" }).click();
+  await page.getByRole("heading", { name: "Photograph the whole bill" }).waitFor();
+  await page.waitForTimeout(5000);
+  check("a stopped reading stays stopped", page.url().endsWith("/scan"));
+
+  await page.getByRole("button", { name: "Type a bill in yourself" }).click();
+  await verdict(page, "Add what was ordered");
+  await snap(page, "type-it");
+  const read = readPage(page);
+  await page
+    .getByRole("region", { name: "Does it add up" })
+    .getByRole("button", { name: "Add an item" })
+    .click();
+  await read.getByRole("button", { name: "Save" }).click();
+  await read.getByText("Type what was ordered.").waitFor();
+  await read.getByLabel("Item", { exact: true }).fill("Chai");
+  await read.getByLabel("Quantity").fill("4");
+  await read.getByLabel("Amount for the line, in rupees").fill("80");
+  await read.getByRole("button", { name: "Save" }).click();
+  await verdict(page, "What was the total?");
+  await page.getByRole("button", { name: "Make the total ₹80.00" }).click();
+  await page.getByRole("button", { name: "Split this bill" }).click();
+  await page.getByRole("heading", { name: "Your bill" }).waitFor();
+  check("a bill can be typed in without any photo", true);
+  await page.context().close();
+}
+
+async function readerBlocked() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  await page.context().route("**/reader/**", (route) => route.abort());
+  await page.goto(`${base}/scan`);
+  await page.getByLabel("Choose a photo").setInputFiles(photo("columns"));
+  await page.getByRole("heading", { name: "The text reader did not load" }).waitFor();
+  await snap(page, "no-reader");
+  await page.context().unroute("**/reader/**");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await verdict(page, "Every line adds up");
+  check("a failed download is explained, and trying again works", true);
   await page.context().close();
 }
 
@@ -311,7 +515,8 @@ async function layout() {
   ];
   for (const [width, height] of sizes) {
     const page = await open({ viewport: { width, height }, isMobile: width < 700 });
-    for (const path of ["/", "/bill/office", "/bill/office/collect"]) {
+    page.setDefaultTimeout(30_000);
+    for (const path of ["/", "/scan", "/bill/office", "/bill/office/collect"]) {
       await page.goto(base + path);
       if (path.endsWith("collect")) {
         await page.getByRole("button", { name: "Split everything equally" }).click();
@@ -323,6 +528,13 @@ async function layout() {
       assert.ok(overflow <= 0, `${path} is ${overflow}px too wide at ${width}px`);
       if (width === 1280 || width === 320) await snap(page, `${width}${path.replaceAll("/", "-")}`);
     }
+    await page.goto(`${base}/scan`);
+    await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+    await page.getByRole("region", { name: "What was read" }).waitFor({ timeout: 30_000 });
+    await page.getByRole("button", { name: /Chicken Biryani/ }).click();
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(wide <= 0, `the check screen is ${wide}px too wide at ${width}px`);
+    if (width === 1280 || width === 320) await snap(page, `${width}-check`);
     check(`no sideways scroll at ${width}px`, true);
     await page.context().close();
   }
@@ -332,6 +544,10 @@ console.log(`Testing ${base}`);
 const results = await Promise.allSettled([
   fastPath(),
   awkwardPath(),
+  photoPath(),
+  discountPhoto(),
+  photoProblems(),
+  readerBlocked(),
   blockedStorage(),
   sharing(),
   layout(),

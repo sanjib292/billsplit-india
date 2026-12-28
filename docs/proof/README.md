@@ -1,4 +1,4 @@
-# Agent Toolkit proof
+# Proof
 
 Real output, captured on 28 Dec 2026. Local paths are shortened, and each file says what was cut.
 
@@ -16,6 +16,14 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `09-journey-deploys.txt` | Four deploys of the sample bill journey, why each one was needed, and the account still on the free plan |
 | `10-live-journey.txt` | The full journey passing 37 checks on the public URL, with QR codes scanned from screenshots |
 | `11-live-home.jpg` to `14-live-settled.jpg` | Screenshots from that same run |
+| `15-photo-cleanup.jpg` and `.txt` | Two test photos before and after the app cleans them up, and what the reader makes of each |
+| `16-photo-first-look.txt` | The reader's first try at six photos it had not been built on. It got 3 of 6 bills right |
+| `17-photo-second-look.txt` | After fixes, its first try at six more new photos. It got 5 of 6 right |
+| `18-photo-all.txt` | All 18 test photos after the last fixes. Not a fair score, because the photos were used to find the faults |
+| `19-local-journey.txt` | The full journey passing 56 checks on a laptop, photos included. Not the live site |
+| `20-local-check.jpg` to `23-local-who.jpg` | Screenshots from that same run |
+
+The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 
 ## What the skill told us, and what we did
 

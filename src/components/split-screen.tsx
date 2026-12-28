@@ -5,9 +5,9 @@ import { useState, type FormEvent } from "react";
 import { lineTotal, type Bill } from "@/lib/bills";
 import { formatPaise, formatPrinted } from "@/lib/money";
 import {
-  addPerson,
+  addPeople,
   MAX_NAME_LENGTH,
-  nameProblem,
+  MAX_PEOPLE,
   newSession,
   PAYER_ID,
   removePerson,
@@ -30,7 +30,7 @@ function AddPerson({
   onClose,
 }: {
   session: Session;
-  onAdd: (name: string) => void;
+  onAdd: (next: Session) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
@@ -38,9 +38,9 @@ function AddPerson({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const problem = nameProblem(session, name);
-    setError(problem);
-    if (!problem) onAdd(name);
+    const added = addPeople(session, name);
+    setError(added.problem);
+    if (!added.problem) onAdd(added.session);
   }
 
   return (
@@ -49,13 +49,13 @@ function AddPerson({
         <input
           autoFocus
           value={name}
-          maxLength={MAX_NAME_LENGTH + 1}
+          maxLength={MAX_PEOPLE * (MAX_NAME_LENGTH + 2)}
           onChange={(event) => {
             setName(event.target.value);
             setError(null);
           }}
-          placeholder="Friend's name"
-          aria-label="Friend's name"
+          placeholder="Names, with commas"
+          aria-label="Friends' names"
           aria-invalid={error !== null}
           aria-describedby={error ? "name-error" : undefined}
           autoComplete="off"
@@ -83,7 +83,10 @@ function AddPerson({
 export function SplitScreen({ bill }: { bill: Bill }) {
   const [session, update] = useSession(bill);
   const [inHand, setInHand] = useState(PAYER_ID);
-  const [adding, setAdding] = useState(false);
+  // A bill from a photo starts with only the payer on it, so ask who else was there.
+  const [adding, setAdding] = useState(
+    () => bill.scanId !== undefined && session.people.length === 1,
+  );
   const [removed, setRemoved] = useState<{ name: string; before: Session } | null>(null);
 
   const { people, assignments, tipPaise } = session;
@@ -113,7 +116,16 @@ export function SplitScreen({ bill }: { bill: Bill }) {
           <header className="px-5 text-center">
             <h1 className="text-2xl leading-tight font-bold">{bill.restaurant}</h1>
             <p className="mt-1 font-mono text-sm text-ink-soft">{bill.printed}</p>
-            <p className="font-mono text-sm text-ink-soft">Sample bill, made-up restaurant</p>
+            {bill.scanId === undefined ? (
+              <p className="font-mono text-sm text-ink-soft">Sample bill, made-up restaurant</p>
+            ) : (
+              <Link
+                href="/bill/photo/check"
+                className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+              >
+                Fix a line on this bill
+              </Link>
+            )}
           </header>
 
           <ul className="mt-5 border-t border-dashed border-ink/30">
@@ -164,8 +176,8 @@ export function SplitScreen({ bill }: { bill: Bill }) {
                   paise: bill.items.reduce((total, item) => total + lineTotal(item), 0),
                 },
                 ...bill.charges,
-              ].map((line) => (
-                <div key={line.label} className="flex justify-between gap-3 py-0.5">
+              ].map((line, index) => (
+                <div key={index} className="flex justify-between gap-3 py-0.5">
                   <dt>{line.label}</dt>
                   <dd>{formatPrinted(line.paise)}</dd>
                 </div>
@@ -210,7 +222,7 @@ export function SplitScreen({ bill }: { bill: Bill }) {
         >
           <div className="flex min-h-11 items-center justify-between gap-3">
             <h2 className="text-lg leading-tight font-semibold lg:text-3xl" aria-live="polite">
-              {adding ? "Add a friend" : left === 0 ? "Every item has someone" : prompt}
+              {adding ? (people.length === 1 ? "Who was at the table?" : "Add a friend") : left === 0 ? "Every item has someone" : prompt}
             </h2>
             {active && active.id !== PAYER_ID && !adding && (
               <button
@@ -231,10 +243,10 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             <AddPerson
               session={session}
               onClose={() => setAdding(false)}
-              onAdd={(name) => {
-                const next = addPerson(session, name);
-                change((current) => addPerson(current, name));
-                setInHand(next.people[next.people.length - 1].id);
+              onAdd={(next) => {
+                change(() => next);
+                const only = next.people.length === people.length + 1;
+                setInHand(only ? next.people[next.people.length - 1].id : PAYER_ID);
                 setAdding(false);
               }}
             />
@@ -281,7 +293,7 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             </p>
           )}
 
-          {left > 0 ? (
+          {adding && people.length === 1 ? null : left > 0 ? (
             <button
               type="button"
               onClick={() => change((current) => shareTheRest(current, bill))}

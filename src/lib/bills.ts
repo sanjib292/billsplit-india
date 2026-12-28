@@ -3,6 +3,8 @@ export type BillItem = {
   name: string;
   qty: number;
   unitPaise: number;
+  /** The printed amount for the line, for bills where it is not quantity times rate to the paisa. */
+  linePaise?: number;
 };
 
 /** A line under the food: service charge, tax, or the till's round off (which can be negative). */
@@ -22,10 +24,12 @@ export type Bill = {
   /** Friends at the table, besides the person who paid. */
   friends: readonly string[];
   tipPaise: number;
+  /** Set on a bill read from the payer's own photo. The samples do not have it. */
+  scanId?: string;
 };
 
 export function lineTotal(item: BillItem): number {
-  return item.qty * item.unitPaise;
+  return item.linePaise ?? item.qty * item.unitPaise;
 }
 
 /**

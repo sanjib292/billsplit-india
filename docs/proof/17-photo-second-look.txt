@@ -1,0 +1,22 @@
+2026-12-28 13:34:05 IST
+$ npm run journey:photos -- http://localhost:3102 <folder> fresh
+ok   fresh-under: Dish on one line, quantity x rate on the next
+       1.4s, the app said "Every line adds up"
+       wrong: "Mutton Dum Biryani" was read as "XX"
+ok   fresh-sections: Menu sections in capitals, pink paper
+       1.9s, the app said "Every line adds up"
+ok   fresh-plain: No headings, tax already in the prices
+       1.4s, the app said "Every line adds up"
+ok   fresh-long: Fifteen items, small print
+       2.0s, the app said "Every line adds up"
+ok   fresh-upside-down: Upside down, quantity first
+       5.4s, the app said "Every line adds up"
+MISS fresh-worst: Faded, creased, in shadow and tilted, all at once
+       1.4s, the app said "Every line adds up"
+       wrong: Jowar Bhakri x3 105
+       wrong: read but not on the bill: Jowar Bhakri 335.00 x1 105
+
+5 of 6 bills with every amount right
+36 of 37 item lines with the right quantity and amount
+35 of 37 item names exactly right
+Requests to any other site: none

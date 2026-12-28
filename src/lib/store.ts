@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { Bill } from "./bills";
+import { parseDraft, PHOTO_BILL_ID, toBill, type Draft } from "./photo/draft";
 import { parseSession, type Session } from "./session";
 import { DEMO_PAYEE_NAME, DEMO_UPI_ID } from "./upi";
 
@@ -29,6 +30,16 @@ function write(key: string, value: string): void {
     memory.delete(key);
   } catch {
     memory.set(key, value);
+  }
+  listeners.forEach((listener) => listener());
+}
+
+function remove(key: string): void {
+  memory.delete(key);
+  try {
+    window.localStorage.removeItem(PREFIX + key);
+  } catch {
+    // Storage is blocked, so it was only ever in memory.
   }
   listeners.forEach((listener) => listener());
 }
@@ -72,6 +83,46 @@ export function useSession(bill: Bill): [Session, UpdateSession] {
     [key, bill],
   );
   return [session, update];
+}
+
+const always = () => true;
+const never = () => false;
+
+/** False while the page is still the plain HTML from the server, before saved data can be read. */
+export const useReady = () => useSyncExternalStore(subscribe, always, never);
+
+/**
+ * The photo bill is saved as the draft it was checked from, so it can be opened and fixed again.
+ * `checking` is the one being checked now, and `bill` is the one being split.
+ */
+const CHECKING = "photo:checking";
+const CHECKED = "photo:checked";
+
+export function useChecking(): Draft | null {
+  const checking = useSaved(CHECKING);
+  const checked = useSaved(CHECKED);
+  return useMemo(() => parseDraft(checking) ?? parseDraft(checked), [checking, checked]);
+}
+
+export const saveChecking = (draft: Draft) => write(CHECKING, JSON.stringify(draft));
+
+/** Starts splitting this bill. Who had what is kept if it is the same photo, only corrected. */
+export function finishChecking(draft: Draft): void {
+  if (parseDraft(read(CHECKED))?.scanId !== draft.scanId) remove(`bill:${PHOTO_BILL_ID}`);
+  write(CHECKED, JSON.stringify(draft));
+  remove(CHECKING);
+}
+
+export function usePhotoBill(): Bill | null {
+  const raw = useSaved(CHECKED);
+  return useMemo(() => {
+    const draft = parseDraft(raw);
+    try {
+      return draft && toBill(draft);
+    } catch {
+      return null;
+    }
+  }, [raw]);
 }
 
 export type Payee = { upiId: string; name: string };

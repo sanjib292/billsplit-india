@@ -37,7 +37,7 @@ export function nameProblem(session: Session, rawName: string): string | null {
   const name = rawName.trim();
   if (session.people.length >= MAX_PEOPLE) return `One bill can take ${MAX_PEOPLE} people.`;
   if (name === "") return "Type a name first.";
-  if (name.length > MAX_NAME_LENGTH) return `Keep the name to ${MAX_NAME_LENGTH} letters.`;
+  if (name.length > MAX_NAME_LENGTH) return `Keep each name to ${MAX_NAME_LENGTH} letters.`;
   if (session.people.some((person) => person.name.toLowerCase() === name.toLowerCase())) {
     return `${name} is already on this bill. Add an initial to tell them apart.`;
   }
@@ -52,6 +52,21 @@ export function addPerson(session: Session, rawName: string): Session {
   while (usedTones.has(tone)) tone += 1;
   const id = `p${Math.max(...usedNumbers) + 1}`;
   return { ...session, people: [...session.people, { id, name: rawName.trim(), tone }] };
+}
+
+/** Adds one name, or several with commas between them. Adds nobody if any name has a problem. */
+export function addPeople(
+  session: Session,
+  rawNames: string,
+): { session: Session; problem: string | null } {
+  const names = rawNames.split(",").filter((name) => name.trim() !== "");
+  let next = session;
+  for (const name of names.length > 0 ? names : [""]) {
+    const problem = nameProblem(next, name);
+    if (problem) return { session, problem };
+    next = addPerson(next, name);
+  }
+  return { session: next, problem: null };
 }
 
 /** Takes someone off the bill. Items only they had go back to having no one. */

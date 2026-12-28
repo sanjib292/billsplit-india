@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The text reader, copied in from node_modules.
+    "public/reader/**",
   ]),
 ]);
 

@@ -9,8 +9,12 @@
     "output_directory": "out"
   },
   // Static hosting does not try .html for a clean address, so each page is listed.
-  // tests/routes.test.ts fails if a sample bill is missing here.
+  // tests/routes.test.ts fails if a page is missing here.
   "routes": {
+    "/scan": { "to": "/scan.html" },
+    "/bill/photo": { "to": "/bill/photo.html" },
+    "/bill/photo/check": { "to": "/bill/photo/check.html" },
+    "/bill/photo/collect": { "to": "/bill/photo/collect.html" },
     "/bill/tiffin": { "to": "/bill/tiffin.html" },
     "/bill/tiffin/collect": { "to": "/bill/tiffin/collect.html" },
     "/bill/dhaba": { "to": "/bill/dhaba.html" },

@@ -1,0 +1,52 @@
+2026-12-28 13:30:38 IST
+$ npm run journey:photos -- http://localhost:3102 <folder> blind
+ok   blind-shade: Deep shadow across half the slip
+       2.4s, the app said "Every line adds up"
+       wrong: "Steamed Rice" was read as "Steamed Rice ay"
+MISS blind-sideways: Phone held sideways
+       3.9s, the app said "What was the total?"
+       wrong: Pani Puri x3 150
+       wrong: Dahi Vada x2 160
+       wrong: Ragda Pattice x1 90
+       wrong: Kesar Pista Kulfi x4 320
+       wrong: read but not on the bill: Vos 1 1 nw Me TT Sr Mm I I RE 3 JY SA Pp x1 1
+       wrong: read but not on the bill: I TV) x3 1
+       wrong: read but not on the bill: eT 1 TU Zz. 5 (ERE CHE Ne TE wv x1 1
+       wrong: read but not on the bill: TE oe 1 + 1 TY 1 ay 1 Nn 1 NH x1 1
+       wrong: read but not on the bill: 1 2X MM oo 1 I 1 NXg 1 1 DD 1 1 h 1 ND 1 x1 1
+       wrong: read but not on the bill: So 1 1 1 uv 1 x1 1
+       wrong: read but not on the bill: 1 1 oe x1 1
+       wrong: read but not on the bill: 1 1 1 wn 1 or rw ro I EEN OOOO RN Ne) CE x1 1
+       wrong: read but not on the bill: or oo x1 1
+       wrong: total 0
+       wrong: charges 
+MISS blind-faded: Worn printer, faded ink
+       5.4s, the app said "What was the total?"
+       wrong: Set Dosa x2 180
+       wrong: Bisi Bele Bath x1 120
+       wrong: Khara Bath x1 70
+       wrong: Badam Milk x4 240
+       wrong: Mangalore Bun x6 210
+       wrong: read but not on the bill: 1 3999883g'!g3g3 OO OO oO oO uf un oO OO x1 91
+       wrong: read but not on the bill: I NN I C0 I I I I I I Q O OO OO Oo oO TR x1 19
+       wrong: read but not on the bill: WO AN OH O Q I I I tv NN I I I I I I Q o x1 7
+       wrong: read but not on the bill: or I Mm m I I an Bo x1 5
+       wrong: read but not on the bill: Ks nn wn nw 0 Mm oO oO Mm 1 NN oA x1 4
+       wrong: read but not on the bill: OO I LP nun TT a vn un I x1 2
+       wrong: total 0
+       wrong: charges 
+ok   blind-white-table: White table, yellow light, whole rupees
+       1.4s, the app said "Every line adds up"
+MISS blind-crushed: Badly creased, long names, serial numbers
+       2.4s, the app said "₹62.25 is missing"
+       wrong: "Salli Boti with Extra Salli" was read as "salli Boti with Extra Salli"
+       wrong: "Patra ni Machhi" was read as "patra ni Machhi"
+       wrong: "Lagan nu Custard" was read as "Lagan ny Custard"
+       wrong: charges 62.25, 0.5
+ok   blind-shaky: Shaky, small and tilted, no headings worth reading
+       0.9s, the app said "Every line adds up"
+
+3 of 6 bills with every amount right
+20 of 29 item lines with the right quantity and amount
+16 of 29 item names exactly right
+Requests to any other site: none

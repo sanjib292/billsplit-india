@@ -42,3 +42,6 @@ next-env.d.ts
 
 # amplify gen 3 build output
 /.amplify/
+
+# text reader, copied from node_modules by scripts/copy-reader.mjs
+/public/reader/

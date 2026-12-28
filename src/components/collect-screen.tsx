@@ -265,8 +265,8 @@ function ShareSlip({
           <dl className="mt-2 border-t border-dashed border-ink/30 pt-2">
             {[...share.charges, { label: "Tip", paise: share.tipPaise }]
               .filter((line) => line.paise !== 0)
-              .map((line) => (
-                <div key={line.label} className="flex justify-between gap-3 py-0.5">
+              .map((line, index) => (
+                <div key={index} className="flex justify-between gap-3 py-0.5">
                   <dt>{line.label}</dt>
                   <dd>{formatPrinted(line.paise)}</dd>
                 </div>

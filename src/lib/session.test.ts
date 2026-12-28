@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sampleBills } from "./bills";
 import {
+  addPeople,
   addPerson,
   isSettled,
   markSettled,
@@ -24,6 +25,21 @@ describe("people", () => {
     expect(start.people[0].id).toBe(PAYER_ID);
   });
 
+  it("adds several names at once, or none if one of them is a problem", () => {
+    const { session, problem } = addPeople(start, "Zoya, Imran ,, Tenzin");
+    expect(problem).toBeNull();
+    expect(session.people.slice(start.people.length).map((person) => person.name)).toEqual([
+      "Zoya",
+      "Imran",
+      "Tenzin",
+    ]);
+    expect(new Set(session.people.map((person) => person.id)).size).toBe(session.people.length);
+    expect(addPeople(start, "Zoya, Imran, zoya")).toEqual({
+      session: start,
+      problem: expect.stringMatching(/already on this bill/),
+    });
+  });
+
   it("adds someone with their own id and colour", () => {
     const next = addPerson(start, "  Zoya ");
     expect(next.people.at(-1)).toEqual({ id: "p3", name: "Zoya", tone: 3 });
@@ -36,6 +52,7 @@ describe("people", () => {
 
   it("explains names it cannot take", () => {
     expect(nameProblem(start, " ")).toMatch(/Type a name/);
+    expect(addPeople(start, " , ").problem).toMatch(/Type a name/);
     expect(nameProblem(start, "asha")).toMatch(/already on this bill/);
     expect(nameProblem(start, "x".repeat(17))).toMatch(/16 letters/);
     expect(addPerson(start, "asha")).toBe(start);

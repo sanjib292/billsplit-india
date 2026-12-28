@@ -2,6 +2,62 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: reading a real photo
+
+Built and tested on a laptop. Not deployed yet, so the live preview still has sample bills only.
+
+### Decisions
+
+- **The photo is read on the phone.** Nothing is uploaded, no key is needed, and a reading costs nothing however many people use it. The journey test fails if the app sends anything to another site or posts anything at all.
+- **Tesseract.js, not PaddleOCR.** Both were tried on the same test photos. PaddleOCR needed about 25 MB, took 1.5 to 2.7 seconds a photo and mixed up the order of rows on tilted slips. Tesseract needs about 4.5 MB when compressed and took 0.3 to 0.8 seconds.
+- **We serve the reader's files ourselves.** By default the library fetches them from a public CDN.
+- **The payer always checks before splitting.** Tapping a line opens it beside its strip of the photo. A bill cannot be split until its lines add up to its total.
+- **No dead ends.** If a photo cannot be read, the payer can try another, type the bill in, use a practice photo or go back to the samples.
+- **The practice photo is really read.** It is a drawing we made, and pressing the button runs the same reader as any other photo. There is no stored answer.
+- **Gibberish is refused.** If the reader is unsure of more than a third of the characters, the app says it found no bill, and does not invent dishes.
+- **Friends are added in one go,** as names with commas. The samples come with friends, but a real bill starts with nobody.
+
+### Aha moments
+
+- **The photo was the problem, not the reader.** Straight from a creased, shadowed photo, the reader gave "Chil Paneer pf r". The app now finds the paper, straightens it and divides out the light first, and the same reader gives "Chilli Paneer 1 310.00 310.00". See `15-photo-cleanup.jpg` and `.txt`. The clean-up takes about 0.15 seconds.
+- **A bill can check itself.** Quantity times rate has to equal the amount, and the lines plus tax have to equal the total. When one digit is unclear, the app tries the other reading and keeps it only if the whole bill then adds up. It also marks that line for a look.
+- **CGST and SGST are always the same,** so if one is unreadable the other gives it back, again only if the total then agrees.
+
+### What broke
+
+- **A stricter rule for finding the edge of the paper erased print that was only in shadow.** The rule was undone. Now a second, gentler look handles deep shadow, and only runs when the first one does not add up.
+- **The first blind test was humbling.** After 6 out of 6 on our practice photos, 6 new and harder ones gave 3 out of 6. A sideways photo and a faded one came back as nonsense dishes with prices. That led to the gibberish check, darkening faint ink, and trying other ways up.
+- Darkening all print made clear photos worse. It is now measured, so only faint ink is darkened.
+- Quantity and rate ran together, so "3 35.00" was read as "335.00". The amount of 105.00 gives it away, because 3 times 35 is 105.
+- The "x" in "2 x 420.00" was read as "xX" and became a dish called XX.
+- The title on the reading screen was marked as a status message, which hid it from screen readers as a heading. The browser test caught it.
+
+### How well it reads, honestly
+
+All 18 test photos are drawings of made-up bills, made in Chrome to look like phone photos. **No photo from a real camera has been tested.**
+
+| Test | Bills with every amount right | Lines right |
+| --- | --- | --- |
+| Practice photos, used while building | 6 of 6 | 33 of 33 |
+| First blind set, first try | 3 of 6 | 20 of 29 |
+| Second blind set, first try, after fixes | 5 of 6 | 36 of 37 |
+| All 18 after the last fixes | 18 of 18 | 99 of 99 |
+
+The second blind set is the fairest number to quote. The last row is not a fair score, because those photos were used to find the faults. In the one bill it got wrong, the total was still right, but three rotis were read as one.
+
+### Known limits
+
+- Real thermal paper, real camera noise, stains, handwriting and bills in Indian languages are untested. The reader knows English only.
+- Speed on a phone is unknown. On a laptop a photo takes about 1 to 2 seconds, and up to 5.4 when it is sideways or upside down.
+- The first use downloads about 4.5 MB if the host compresses the files, or 7 MB if not. Check this on Amplify after the next deploy.
+- If a dish name is wrong but the numbers are right, the app says every line adds up. Names are for the payer to check.
+- The photo is not saved, so after a reload the lines are still there but the strips of the photo are gone.
+- One photo bill is kept at a time. The app warns before a new one replaces money still to be collected.
+
+### Numbers for the article
+
+- 201 unit tests and 56 journey checks, all passing on the laptop. Nine screens, from home to QR, scan clean with axe.
+
 ## 28 Dec 2026: sample bill journey
 
 Live and tested: https://preview-72qg--billsplit-india.amplify.app

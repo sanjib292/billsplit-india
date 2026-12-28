@@ -6,7 +6,7 @@ export default function NotFound() {
       <section className="slip px-6 pt-8">
         <h1 className="text-2xl leading-tight font-bold">There is no bill at this address</h1>
         <p className="mt-2 text-lg leading-snug text-ink-soft">
-          Pick one of the sample bills instead.
+          Read a photo of yours, or pick one of the sample bills.
         </p>
         <Link
           href="/"
