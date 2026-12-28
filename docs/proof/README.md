@@ -33,7 +33,10 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `33-polish-checks.txt` | Unit tests, types, lint, accessibility and the slow phone timing for the polished build, on the laptop |
 | `34-polish-journey.txt` | The 61 checks passing on the polished build, on the laptop |
 | `35-polish-photos.txt` | All 18 test photos read by the polished build, on the laptop |
-| `36-iphone-simulator.jpg` | Photo to QR in Safari, in the iPhone 16 Plus simulator. Not a real phone |
+| `36-iphone-simulator.jpg` | Photo to QR in Safari, in the iPhone 16 Plus simulator, on the laptop's copy. Not a real phone |
+| `37-polish-deploy.txt` | The polished version deployed to preview and production, every address open, and the account still on the free plan |
+| `38-polish-live-journey.txt` | The 61 checks passing on production |
+| `39-polish-live-photos.txt` | All 18 test photos read on production, and the slow phone timing |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 

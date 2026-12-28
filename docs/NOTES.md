@@ -4,7 +4,12 @@ Raw material for the article. Newest day first. Facts only, no polish.
 
 ## 28 Dec 2026: polish
 
-Built and tested on the laptop. The live addresses still ran the version before this one when these notes were written.
+Live and tested: https://billsplit-india.amplify.app
+
+- Preview first, then production with the same commit once the preview passed. They built in 15 and 18 seconds.
+- On production, all 61 journey checks and all 18 test photos pass, and a sample bill reaches its QR in 26 seconds.
+- On a slow phone, the first photo takes about 29 seconds on production, and the early tap is kept.
+- Still the free plan, with $120 of credits before and after.
 
 We measured the live site first, so the work went where a visitor would notice it. Lighthouse already gave 100 in every category on the home, photo and sample bill pages, so nothing was changed for the score.
 
