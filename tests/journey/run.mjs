@@ -39,6 +39,17 @@ async function open(options = {}) {
   return page;
 }
 
+/** Holds back matching files until let go, so a busy test never has to race the page. */
+async function hold(page, files) {
+  let letGo;
+  const free = new Promise((resolve) => (letGo = resolve));
+  await page.context().route(files, async (route) => {
+    await free;
+    await route.continue();
+  });
+  return letGo;
+}
+
 const snap = (page, name, options) =>
   shots &&
   page.screenshot({ path: join(shots, `${name}.jpg`), type: "jpeg", quality: 82, ...options });
@@ -445,12 +456,6 @@ async function photoProblems() {
   await failure("No bill lines were found in that photo");
   check("a broken file, a tiny picture, a blank one and a page of prose are all refused", true);
 
-  await choose.setInputFiles(photo("blind-sideways"));
-  await page.getByRole("button", { name: "Stop reading" }).click();
-  await page.getByRole("heading", { name: "Photograph the whole bill" }).waitFor();
-  await page.waitForTimeout(5000);
-  check("a stopped reading stays stopped", page.url().endsWith("/scan"));
-
   await page.getByRole("button", { name: "Type a bill in yourself" }).click();
   await verdict(page, "Add what was ordered");
   await snap(page, "type-it");
@@ -473,26 +478,42 @@ async function photoProblems() {
   await page.context().close();
 }
 
+/** The reading carries on behind a stopped one. Its result must not pull the payer to a new page. */
+async function stoppedReading() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  const letGo = await hold(page, "**/reader/**");
+  await page.goto(`${base}/scan`);
+  await page.getByLabel("Choose a photo").setInputFiles(photo("columns"));
+  await page.getByRole("button", { name: "Stop reading" }).click();
+  await page.getByRole("heading", { name: "Photograph the whole bill" }).waitFor();
+  letGo();
+  await page.waitForTimeout(10_000);
+  check("a stopped reading stays stopped", page.url().endsWith("/scan"));
+  await page.context().close();
+}
+
 /** On a slow phone the page shows before its code arrives. Taps in between must still count. */
 async function earlyTaps() {
   const page = await open();
   page.setDefaultTimeout(30_000);
-  await page.context().route("**/_next/static/**/*.js*", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 2500));
-    await route.continue();
-  });
+  const code = "**/_next/static/**/*.js*";
   const alive = () =>
     page.evaluate(() =>
       Object.keys(document.querySelector("button")).some((key) => key.startsWith("__react")),
     );
+  let letGo = await hold(page, code);
   await page.goto(`${base}/bill/dhaba`, { waitUntil: "commit" });
   const lassi = page.getByRole("button", { name: /Sweet Lassi/ });
   await lassi.click();
   assert.equal(await alive(), false);
+  letGo();
   await lassi.and(page.locator('[aria-pressed="true"]')).waitFor();
+  letGo = await hold(page, code);
   await page.goto(`${base}/scan`, { waitUntil: "commit" });
   await page.getByRole("button", { name: /creased practice bill/ }).click();
   assert.equal(await alive(), false);
+  letGo();
   await verdict(page, "Every line adds up");
   check("taps made before the page is ready are kept", true);
   await page.context().close();
@@ -586,6 +607,7 @@ const parts = [
   photoPath,
   discountPhoto,
   photoProblems,
+  stoppedReading,
   readerBlocked,
   earlyTaps,
   blockedStorage,
