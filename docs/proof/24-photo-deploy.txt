@@ -1,0 +1,32 @@
+# The deploy that added photo reading, commit 19b41b6. The account ID is masked.
+
+2026-12-28 13:44:18 IST
+$ aws amplifygen3 deploy
+Deploying to App "billsplit-india"
+→ Uploading files
+✓ Files uploaded in 1.2s
+
+DeploymentID bh8n7rixcn created in Environment preview!
+  Visit:    https://preview-72qg--billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/preview/bh8n7rixcn
+  → Queued...
+  → In progress...
+  ✓ Built in 14s
+  ✓ Deployed in 1.6s
+  ✓ Deployment succeeded! (18s)
+✓ https://preview-72qg--billsplit-india.amplify.app answers 200
+The change reaches all visitors in about 5 to 10 seconds.
+exit: 0
+
+2026-12-28 13:46:15 IST
+$ aws freetier get-account-plan-state --region us-east-1
+{
+    "accountId": "<account>",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+        "amount": 120.0,
+        "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-06-28T06:52:05.644000+00:00"
+}

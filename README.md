@@ -4,7 +4,7 @@ One friend pays the restaurant bill. Then they spend a week chasing everyone els
 
 Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancement`.
 
-> **Status, 28 Dec 2026:** the full journey works live with three sample bills: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled. Reading a photo of your own bill works on a laptop and goes live with the next deploy.
+> **Status, 28 Dec 2026:** the full journey works live, with a photo of your own bill or one of three samples: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled.
 
 | Link | Where |
 | --- | --- |
@@ -90,15 +90,15 @@ The code is in [`src/lib/split.ts`](src/lib/split.ts), and its tests check 5,000
 | Hosting | AWS Amplify Gen 3, Basic plan | Preview live |
 | App | Next.js 16 App Router as a static export, TypeScript, Tailwind 4 | Working |
 | Money | Whole paise only, never decimals | Working |
-| Bill reading | Tesseract.js in the browser, served from our own site, with our own clean-up and checks. Three built in sample bills as well | Working on a laptop, not deployed yet |
+| Bill reading | Tesseract.js in the browser, served from our own site, with our own clean-up and checks. Three built in sample bills as well | Working |
 | Payment | One `upi://pay` QR per person, made in the browser with [uqr](https://github.com/unjs/uqr) | Working with a demo UPI ID |
 | Ledger | Kept in the browser's storage on the payer's own device | Working |
 
-The site is fully static. There is no server, database, account or tracking, so there is nothing to pay for per user, and names and amounts never leave the phone unless the payer shares a QR. Bill photos stay on the phone too. The first photo downloads the reader, about 4.5 to 7 MB depending on whether the host compresses it.
+The site is fully static. There is no server, database, account or tracking, so there is nothing to pay for per user, and names and amounts never leave the phone unless the payer shares a QR. Bill photos stay on the phone too. The first photo downloads the reader, which is 4.4 MB on Amplify.
 
 ## Cost to run
 
-The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first five deploys took about 64 seconds of build time in total. The current static version builds in about 7 seconds. Real monthly usage will be added closer to submission.
+The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first six deploys took about 78 seconds of build time in total. The current version builds in about 14 seconds. Real monthly usage will be added closer to submission.
 
 ## Built with the AWS Agent Toolkit
 

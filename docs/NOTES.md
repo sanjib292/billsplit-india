@@ -4,7 +4,7 @@ Raw material for the article. Newest day first. Facts only, no polish.
 
 ## 28 Dec 2026: reading a real photo
 
-Built and tested on a laptop. Not deployed yet, so the live preview still has sample bills only.
+Live and tested: https://preview-72qg--billsplit-india.amplify.app
 
 ### Decisions
 
@@ -49,14 +49,16 @@ The second blind set is the fairest number to quote. The last row is not a fair 
 
 - Real thermal paper, real camera noise, stains, handwriting and bills in Indian languages are untested. The reader knows English only.
 - Speed on a phone is unknown. On a laptop a photo takes about 1 to 2 seconds, and up to 5.4 when it is sideways or upside down.
-- The first use downloads about 4.5 MB if the host compresses the files, or 7 MB if not. Check this on Amplify after the next deploy.
+- The first use downloads 4.4 MB. Amplify compresses the files; without that it would be 7 MB. On a slow connection that is a wait, and the samples need none of it.
 - If a dish name is wrong but the numbers are right, the app says every line adds up. Names are for the payer to check.
 - The photo is not saved, so after a reload the lines are still there but the strips of the photo are gone.
 - One photo bill is kept at a time. The app warns before a new one replaces money still to be collected.
 
 ### Numbers for the article
 
-- 201 unit tests and 56 journey checks, all passing on the laptop. Nine screens, from home to QR, scan clean with axe.
+- 201 unit tests, and 56 journey checks passing on the live site. All 18 test photos give the same result live as on the laptop.
+- The deploy with photo reading took 18 seconds. Credits stayed at $120.
+- Nine screens, from home to QR, scan clean with axe. That scan ran on the laptop, on the same code.
 
 ## 28 Dec 2026: sample bill journey
 

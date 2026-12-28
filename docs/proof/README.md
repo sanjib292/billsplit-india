@@ -22,6 +22,10 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `18-photo-all.txt` | All 18 test photos after the last fixes. Not a fair score, because the photos were used to find the faults |
 | `19-local-journey.txt` | The full journey passing 56 checks on a laptop, photos included. Not the live site |
 | `20-local-check.jpg` to `23-local-who.jpg` | Screenshots from that same run |
+| `24-photo-deploy.txt` | The deploy that added photo reading, and the account still on the free plan |
+| `25-live-photo-journey.txt` | The same 56 checks passing on the public URL |
+| `26-live-photos.txt` | All 18 test photos read on the public URL |
+| `27-live-check.jpg` and `28-live-photo-qr.jpg` | Screenshots from the live run |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 
