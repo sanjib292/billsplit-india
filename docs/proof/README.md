@@ -51,6 +51,10 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `51-live-table-phones.txt` | 35 checks with several phones at one table, and the older 66 with and without a database. On a laptop, not deployed |
 | `52-real-bills.txt` | 24 photos of real bills, 8 read fully right, every miss listed |
 | `53-live-table.jpg` | The code, a friend, the payer and the pay button, from the run in file 51 |
+| `54-live-table-deploy.txt` | The two deploys that added the database, and the account still on the free plan |
+| `55-live-table-production.txt` | 35 live table checks and 40 database rules passing on production |
+| `56-live-table-journey.txt` | The 66 journey checks and 30 test photos on production, and the 24 real bills on the preview |
+| `57-live-table-production.jpg` | The code, a friend, the payer and the pay button, from the production run |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 

@@ -4,7 +4,7 @@ One friend pays the restaurant bill. Then they spend a week chasing everyone els
 
 Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancement`.
 
-> **Status, 28 Dec 2026:** the full journey works live, with a photo of your own bill or one of three samples: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled.
+> **Status, 28 Dec 2026:** the full journey works live, with a photo of your own bill or one of three samples: tap who had what, split tax and tip, show a UPI QR for each person, and mark them settled. Friends can also tap their own dishes on their own phones.
 
 | Link | Where |
 | --- | --- |
@@ -18,6 +18,8 @@ Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancem
 2. The app asks who had each item. Tap everyone who had it, then **Next item**. Tap any item on the bill to jump to it.
 3. Tap the **Split equally** button for whatever is left.
 4. Tap **Show QR codes**. Each friend gets a QR for their exact share, and you mark them settled as they pay.
+
+To see it with two phones, tap **Let friends tap their own** above the bill and open the code on another phone.
 
 To use your own bill, tap **Read my bill**. With no bill at hand, choose **Read our creased practice bill** there.
 
@@ -117,13 +119,15 @@ The code is in [`src/lib/split.ts`](src/lib/split.ts), and its tests check 5,000
 | Bill reading | Tesseract.js in the browser, served from our own site, with our own clean-up and checks. Three built in sample bills as well | Working |
 | Payment | One `upi://pay` QR per person, made in the browser with [uqr](https://github.com/unjs/uqr) | Working with a demo UPI ID |
 | Ledger | Kept in the browser's storage on the payer's own device | Working |
-| Live table | Postgres and its Data API on Amplify, called with plain `fetch` | Tested on a laptop, not live yet |
+| Live table | Postgres and its Data API on Amplify, called with plain `fetch` | Live in production |
 
 Used on one phone, the app sends nothing anywhere: names, amounts and photos stay in the browser. When the payer opens a live table, the bill, the names and the payer's UPI ID go to our database, and the app says so first. Photos never do. There are no accounts and no tracking. The first photo downloads the reader, which is 4.4 MB on Amplify.
 
 ## Cost to run
 
-The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first thirteen deploys took about 160 seconds of build time in total. A build takes 7 to 18 seconds. Real monthly usage will be added closer to submission.
+The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The database on the free plan is paused, not billed, if it passes 100 capacity hours in a month, about 200 hours awake. It sleeps after 5 quiet minutes. If it ever pauses, only live tables stop, and the rest of the app carries on. The credits on the account were $120 before the database was added and $120 after.
+
+The first thirteen deploys took about 160 seconds of build time in total. A build takes 7 to 18 seconds. Real monthly usage will be added closer to submission.
 
 ## Built with the AWS Agent Toolkit
 

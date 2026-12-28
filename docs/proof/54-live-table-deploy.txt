@@ -1,0 +1,54 @@
+2026-12-28 20:05:41 IST
+Two deploys of commit fa5a6de, preview first. The first one also created the free database.
+Account numbers are masked.
+
+$ aws amplifygen3 deploy
+Deploying to App "billsplit-india"
+→ App "billsplit-india" has no backend; creating it from amplify.jsonc...
+→ Uploading files
+✓ Files uploaded in 2.6s
+
+DeploymentID bjvphtnuwm created in Environment preview!
+  Visit:    https://preview-72qg--billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/preview/bjvphtnuwm
+  → Queued...
+  → In progress...
+  ✓ Migrations applied in 22s (1 applied)
+  ✓ Built in 8.8s
+  ✓ Deployed in 1.6s
+  ✓ Deployment succeeded! (35s)
+✓ Backend READY on branch source-upload: 1 migration applied (<account>00_live_table); /health answers 200 after 1s
+✓ https://preview-72qg--billsplit-india.amplify.app answers 200 after 1s
+The change reaches all visitors in about 5 to 10 seconds.
+exit 0
+
+$ aws amplifygen3 deploy -e production   (after every check passed on the preview)
+Deploying to App "billsplit-india"
+→ Uploading files
+✓ Files uploaded in 22s
+
+DeploymentID x04rqahb4b created in Environment production!
+  Visit:    https://billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/production/x04rqahb4b
+  → Queued...
+  → In progress...
+  ✓ Migrations applied in 22s (1 applied)
+  ✓ Built in 8.7s
+  ✓ Deployed in 1.6s
+  ✓ Deployment succeeded! (35s)
+✓ Backend READY on branch production: 1 migration applied (<account>00_live_table); /health answers 200 after 1s
+✓ https://billsplit-india.amplify.app answers 200 after 1s
+The change reaches all visitors in about 5 to 10 seconds.
+exit 0
+
+$ aws freetier get-account-plan-state   (after both deploys)
+{
+    "accountId": "<account>",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+        "amount": 120.0,
+        "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-06-28T06:52:05.644000+00:00"
+}

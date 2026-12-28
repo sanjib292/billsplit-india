@@ -1,0 +1,90 @@
+2026-12-28 20:05:41 IST
+Production, https://billsplit-india.amplify.app, signed out. Several phones at one table,
+on the deployed database.
+
+$ npm run journey:live -- https://billsplit-india.amplify.app
+ok   an empty name gets a plain answer
+ok   a name that is taken does too
+ok   joining on a slow signal shows that it is working
+ok   a new bill starts with no table
+ok   with no signal, taps still show at once
+ok   and the friend is told
+ok   the payer sees friends arrive
+ok   and how many are tapping
+ok   they are sent when the signal is back
+ok   a friend sees what the other tapped
+ok   a demo table asks nobody for money
+ok   the payer sees both
+ok   no friend can pay while a dish has no one
+ok   and the last table's friends never see it
+ok   taps made apart all count in the end
+ok   on the payer's phone too
+ok   then the pay button appears
+ok   it asks for the exact share
+ok   to the payer's UPI ID
+ok   both phones show the same amounts
+ok   everything adds up to the bill, to the paisa
+ok   a friend taken off is told, and can join again
+ok   joining again starts clean
+ok   the payer hears that a friend paid
+ok   a phone put away stops asking the database
+ok   a link with no table explains itself
+ok   so does a table that is gone
+ok   and the friend sees it settled
+ok   the table's id is never sent to the web server
+ok   a friend who paid is not asked for it all again
+ok   a friend's place survives a reload
+ok   closing with no signal does not pretend to work
+ok   closing the table closes it for friends
+ok   the payer keeps the whole bill
+ok   and can open a new table
+
+35 of 35 live table checks passed
+
+$ npm run journey:rules -- <production backend url> <its public key>
+ok   the payer can open a table
+ok   nobody can list live_tables
+ok   nobody can list live_people
+ok   nobody can list live_picks
+ok   the inner function live_view is out of reach
+ok   the inner function hold_table is out of reach
+ok   the inner function add_people is out of reach
+ok   the inner function add_picks is out of reach
+ok   a made-up link shows nothing
+ok   a view never carries a key
+ok   a friend can take a name the payer added
+ok   nobody can take it again
+ok   nobody can sit down as the payer
+ok   the same name cannot join twice
+ok   an empty name is refused
+ok   a very long name is refused
+ok   a friend can join with a new name
+ok   a friend can tap a dish
+ok   tapping it twice counts once
+ok   nobody can tap for someone else
+ok   nobody can tap for the payer
+ok   a dish that is not on the bill is ignored
+ok   four taps in the same instant all count
+ok   a friend cannot act as the payer
+ok   the payer and a friend can tap at once
+ok   a friend can say they paid
+ok   only the payer can settle
+ok   settling can be undone
+ok   taking a friend off takes their taps too, and the payer stays
+ok   their phone is told
+ok   fixing the bill drops taps on a dish that is gone
+ok   a huge bill is refused
+ok   a bill with no dishes is refused
+ok   a tip below zero is refused
+ok   ten people fit, even if everyone joins at once
+ok   each has an id and colour of their own
+ok   a friend cannot close the table
+ok   the payer can
+ok   then the bill is gone
+ok   and taps are refused
+
+Every rule holds
+
+The preview passed the same checks first:
+35 of 35 live table checks passed
+41 rules, with the flood test that production skips, because it blocks new tables for a minute.

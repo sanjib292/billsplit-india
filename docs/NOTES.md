@@ -4,6 +4,12 @@ Raw material for the article. Newest day first. Facts only, no polish.
 
 ## 28 Dec 2026: friends on their own phones
 
+Live and tested: https://billsplit-india.amplify.app
+
+- Preview first, then production with the same commit once the preview passed. The first deploy created the free database and applied the migration in 22 seconds.
+- On production, all 35 live table checks, 40 database rules and 66 journey checks pass.
+- Safari was checked in the iPhone simulator on the laptop's copy, not on the live site.
+
 We read all 291 public entries. None splits a restaurant bill, and ours used AWS only to host files. So we built one more thing, and only one: the payer shows a code, and each friend taps what they had on their own phone.
 
 ### Decisions
@@ -25,7 +31,7 @@ We read all 291 public entries. None splits a restaurant bill, and ours used AWS
 
 Every photo until now was a drawing made to look like a phone photo. So we tried real ones: 24 photos from the public CORD v2 test set (Clova AI, CC BY 4.0). They are from Indonesia, with the shop's name blurred. We tuned on other bills from the same set, never on these.
 
-| 24 real bills | Version live on 28 Dec | This version |
+| 24 real bills | Before | Now |
 | --- | --- | --- |
 | Every dish price right | 3 bills | 8 bills |
 | Dish prices right | 12 of 84 | 46 of 84 |

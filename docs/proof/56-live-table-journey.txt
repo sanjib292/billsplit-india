@@ -1,0 +1,86 @@
+2026-12-28 20:05:41 IST
+Production, https://billsplit-india.amplify.app
+
+$ npm run journey -- https://billsplit-india.amplify.app
+Testing https://billsplit-india.amplify.app
+ok  home opens with no sign-in
+ok  three sample bills
+ok  collecting too early explains itself
+ok  a shared link has a preview picture
+ok  a missing or repeated name is explained
+ok  a friend can be added
+ok  tapping a name again takes it off
+ok  removing a friend frees their items, and can be undone
+ok  a bill opens by asking who had the first item, with no one marked
+ok  a name still in the box counts when Done is tapped
+ok  a tip that is not a number is explained
+ok  a typed tip changes the total
+ok  a name goes on the item asked about, and only there
+ok  Priya's QR scans to the amount on screen: am=571.25
+ok  Arjun's QR scans to the amount on screen: am=571.25
+ok  Priya's QR scans to the amount on screen: am=497.67
+ok  a broken file, a tiny picture, a blank one and a page of prose are all refused
+ok  a stopped reading stays stopped
+ok  the practice photo is read: 10.6s
+ok  an open line cannot be lost by splitting too soon
+ok  a line opens beside its strip of the photo, and a bad amount is explained
+ok  Zoya's QR scans to the amount on screen: am=571.25
+ok  Arjun's QR scans to the amount on screen: am=497.66
+ok  a bill can be typed in without any photo
+ok  all shares add up to the bill plus tip: 1493
+ok  Gurpreet's QR scans to the amount on screen: am=571.25
+ok  tapping an item on the bill asks about that one
+ok  a bill that does not add up cannot be split until it does
+ok  Tenzin's QR scans to the amount on screen: am=571.25
+ok  the bill opens at the top
+ok  all shares add up to the bill plus tip: 3427.5
+ok  adding names brings back the first dish
+ok  a bad UPI ID hides the QR and says how to fix it
+ok  a failed download is explained, and trying again works
+ok  a new UPI ID goes into the QR
+ok  fixing a line later keeps who had what
+ok  changing the bill reopens a settled share
+ok  Zoya's QR scans to the amount on screen: am=626.56
+ok  a table of one is not a dead end
+ok  damaged saved data starts fresh
+ok  Imran's QR scans to the amount on screen: am=626.56
+ok  the shared picture scans to the same link
+ok  taps made before the page is ready are kept
+ok  sample bill to QR in under 60 seconds: 10 taps, 31.1s with 1.2s pauses
+ok  pages change without a reload
+ok  an unknown address gives a way back
+ok  works when the browser blocks storage, photos too
+ok  the copied link matches
+ok  settling by mistake can be undone
+ok  Tenzin's QR scans to the amount on screen: am=626.56
+ok  Meera's QR scans to the amount on screen: am=797.57
+ok  all shares add up to the bill plus tip: 3153
+ok  the photo bill survives a reload
+ok  home keeps the photo bill on top
+ok  Farhan's QR scans to the amount on screen: am=676.97
+ok  a bill with money still to collect is not replaced without warning
+ok  no photo or data left the device
+ok  Joseph's QR scans to the amount on screen: am=326.15
+ok  all shares add up to the bill plus tip: 2379
+ok  everyone can be marked settled: All settled. ₹1,800.69 is back with you.
+ok  the ledger survives a reload
+ok  home shows the bill as settled
+ok  no sideways scroll at 320px
+ok  no sideways scroll at 375px
+ok  no sideways scroll at 768px
+ok  no sideways scroll at 1280px
+66 checks passed, 0 failed, 0 browser errors
+
+$ npm run journey:photos -- https://billsplit-india.amplify.app
+30 of 30 bills with every amount right
+156 of 156 item lines with the right quantity and amount
+154 of 156 item names exactly right
+Requests to any other site: none
+exit 0
+
+$ npm run journey:real -- https://preview-72qg--billsplit-india.amplify.app   (same commit, on the preview)
+46 of 84 dish prices right
+8 of 24 bills with every dish price right and nothing extra
+9 refused
+0 wrong while the app said every line adds up
+exit 0
