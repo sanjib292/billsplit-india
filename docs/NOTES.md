@@ -4,13 +4,18 @@ Raw material for the article. Newest day first. Facts only, no polish.
 
 ## 28 Dec 2026: the rupee sign
 
-Tested on the laptop only. Not deployed yet, so the live site still misreads these bills.
+Live and tested: https://billsplit-india.amplify.app
+
+- Preview first, then production with the same app code once the preview passed. They built in 9 and 7 seconds.
+- On production, the bill that had failed reads fully right in 1.5 seconds. All 61 journey checks pass, and the 30 test photos give the same result as on the laptop.
+- Still the free plan, with $120 of credits before and after.
 
 ### What broke
 
 - **The first bill we did not draw ourselves failed on the live site.** Every price had ₹ in front of it. The English reader has never learned that sign and read it as a 3, so ₹538.00 became 3,538.00. The PIN code in the address became a dish costing 7,93,531 rupees.
 - No wrong money was asked for. The app said the lines were ₹8,14,531 too much and would not split the bill. But the bill was useless without retyping it.
 - **None of our 18 test photos had a ₹ on it.** That is why every test passed.
+- One journey check failed on the preview, so production waited. The app was fine: it showed "Stop reading" within 1 millisecond, but the busy test program could be almost 4 seconds late to press it, and a photo is read in under 3. A second check had the same weakness. Both now hold the page's files back until the tap is made, and both were shown to fail when the tap is left out.
 
 ### What we fixed
 

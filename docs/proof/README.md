@@ -40,6 +40,9 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `40-rupee-checks.txt` | Unit tests, types, lint, accessibility and the 61 journey checks after the rupee sign fix, on the laptop |
 | `41-rupee-photos.txt` | Both sets of new bills with ₹ on the first try, misses included, then all 30 test photos after the last fixes, on the laptop |
 | `42-rupee-photo.jpg` | A made-up bill with ₹, and what the app read from it, on the laptop |
+| `43-rupee-deploy.txt` | The rupee sign fix deployed to preview and production, every address open, and the account still on the free plan |
+| `44-rupee-live-journey.txt` | The 61 checks passing on production |
+| `45-rupee-live-photos.txt` | All 30 test photos read on production, the one miss included, and the slow phone timing |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 

@@ -1,0 +1,69 @@
+The rupee sign fix, app code from commit ded5114. Preview first, then production. The account ID is masked.
+
+2026-12-28 16:25:03 IST
+$ aws amplifygen3 deploy
+Deploying to App "billsplit-india"
+→ Uploading files
+✓ Files uploaded in 9.4s
+
+DeploymentID p61oss84pt created in Environment preview!
+  Visit:    https://preview-72qg--billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/preview/p61oss84pt
+  → Queued...
+  → In progress...
+  ✓ Built in 8.7s
+  ✓ Deployed in 1.1s
+  ✓ Deployment succeeded! (11s)
+✓ https://preview-72qg--billsplit-india.amplify.app answers 200
+The change reaches all visitors in about 5 to 10 seconds.
+exit: 0
+
+2026-12-28 16:39:20 IST
+$ aws amplifygen3 deploy -e production
+Deploying to App "billsplit-india"
+→ Uploading files
+✓ Files uploaded in 1.6s
+
+DeploymentID 2iaf9z7ka3 created in Environment production!
+  Visit:    https://billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/production/2iaf9z7ka3
+  → Queued...
+  → In progress...
+  ✓ Built in 6.7s
+  ✓ Deployed in 1.2s
+  ✓ Deployment succeeded! (9.8s)
+✓ https://billsplit-india.amplify.app answers 200
+The change reaches all visitors in about 5 to 10 seconds.
+exit: 0
+
+2026-12-28 16:39:51 IST
+$ aws freetier get-account-plan-state --region us-east-1
+{
+    "accountId": "<account>",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+        "amount": 120.0,
+        "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-06-28T06:52:05.644000+00:00"
+}
+
+Every address on production, with no sign-in
+200 text/html https://billsplit-india.amplify.app/?home
+200 image/png https://billsplit-india.amplify.app/apple-icon.png
+200 text/html https://billsplit-india.amplify.app/bill/dhaba
+200 text/html https://billsplit-india.amplify.app/bill/dhaba/collect
+200 text/html https://billsplit-india.amplify.app/bill/office
+200 text/html https://billsplit-india.amplify.app/bill/office/collect
+200 text/html https://billsplit-india.amplify.app/bill/photo
+200 text/html https://billsplit-india.amplify.app/bill/photo/check
+200 text/html https://billsplit-india.amplify.app/bill/photo/collect
+200 text/html https://billsplit-india.amplify.app/bill/tiffin
+200 text/html https://billsplit-india.amplify.app/bill/tiffin/collect
+200 image/svg+xml https://billsplit-india.amplify.app/icon.svg
+200 image/jpeg https://billsplit-india.amplify.app/opengraph-image.jpg
+200 image/jpeg https://billsplit-india.amplify.app/practice-bill.jpg
+200 text/html https://billsplit-india.amplify.app/scan
+a missing page: 200
+share picture address: https://billsplit-india.amplify.app/opengraph-image.jpg?opengraph-image.3xu7srxu38tto.jpg

@@ -1,0 +1,88 @@
+2026-12-28 16:39:51 IST
+$ npm run journey:photos -- https://billsplit-india.amplify.app <folder>
+ok   columns: Item, Qty, Rate, Amount
+       2.9s, the app said "Every line adds up"
+ok   numbered: Serial number first, long names wrap to a second line
+       2.3s, the app said "Every line adds up"
+ok   quantity-first: Quantity in front of the name, no rate column
+       2.8s, the app said "Every line adds up"
+ok   whole-rupees: Whole rupees, a discount, and drinks
+       1.5s, the app said "Every line adds up"
+ok   creased: Item, Qty, Rate, Amount on a creased slip
+       1.4s, the app said "Every line adds up"
+ok   far-away: Small in the frame, out of focus, low light
+       1.5s, the app said "Every line adds up"
+ok   blind-shade: Deep shadow across half the slip
+       2.0s, the app said "Every line adds up"
+ok   blind-sideways: Phone held sideways
+       3.4s, the app said "Every line adds up"
+ok   blind-faded: Worn printer, faded ink
+       1.4s, the app said "Every line adds up"
+ok   blind-white-table: White table, yellow light, whole rupees
+       1.4s, the app said "Every line adds up"
+ok   blind-crushed: Badly creased, long names, serial numbers
+       1.4s, the app said "It adds up. Look at one line"
+       wrong: "Lagan nu Custard" was read as "Lagan ny Custard"
+ok   blind-shaky: Shaky, small and tilted, no headings worth reading
+       1.4s, the app said "Every line adds up"
+ok   fresh-under: Dish on one line, quantity x rate on the next
+       1.4s, the app said "Every line adds up"
+ok   fresh-sections: Menu sections in capitals, pink paper
+       1.4s, the app said "Every line adds up"
+ok   fresh-plain: No headings, tax already in the prices
+       1.3s, the app said "Every line adds up"
+ok   fresh-long: Fifteen items, small print
+       2.0s, the app said "Every line adds up"
+ok   fresh-upside-down: Upside down, quantity first
+       6.0s, the app said "Every line adds up"
+ok   fresh-worst: Faded, creased, in shadow and tilted, all at once
+       0.9s, the app said "Every line adds up"
+ok   rupee-app: Rupee sign, no headings, an address with a PIN code
+       1.4s, the app said "Every line adds up"
+ok   rupee-rate: Rupee sign on the rate and the amount, in shadow
+       1.4s, the app said "Every line adds up"
+MISS rupee-dash: Whole rupees with a slash and dash, creased
+       1.4s, the app said "₹30.00 is missing"
+       wrong: charges 
+ok   rupee-spaced: Rupee sign with a space after it, faded
+       1.4s, the app said "Every line adds up"
+ok   rupee-threes: Rupee sign, with prices that really start with 3 and 7
+       1.4s, the app said "Every line adds up"
+ok   rupee-long: Rupee sign, ten items and a discount, far from the camera
+       1.5s, the app said "Every line adds up"
+ok   sign-crushed: Rupee sign, crushed and tilted, both columns
+       1.4s, the app said "Every line adds up"
+       wrong: "Missi Roti" was read as "Missi Rotl"
+ok   sign-upside-down: Rupee sign, no headings, photographed upside down
+       6.0s, the app said "Every line adds up"
+ok   sign-dim: Rupee sign, whole rupees, in a dim room
+       1.4s, the app said "Every line adds up"
+ok   sign-total-only: Rupee sign on the total only
+       1.4s, the app said "Every line adds up"
+ok   sign-under: Rupee sign, quantity and rate under the name, faded and in shadow
+       1.4s, the app said "Every line adds up"
+ok   sign-one-dish: Rupee sign and a single dish, with nothing else to check it against
+       0.9s, the app said "Every line adds up"
+
+29 of 30 bills with every amount right
+156 of 156 item lines with the right quantity and amount
+154 of 156 item names exactly right
+Requests to any other site: none
+
+First photo on a slow phone (slow 4G, processor slowed 4 times)
+tapped 1.1s
+screen responds 3.4s
+3.5s 0 Reading your bill
+7.6s 0.1 Getting the reader ready
+11.3s 0.2 Getting the reader ready
+14.9s 0.3 Getting the reader ready
+18.4s 0.4 Getting the reader ready
+22.2s 0.5 Getting the reader ready
+27.2s 0.66 Reading your bill
+27.5s 0.79 Reading your bill
+read 28.7s
+{
+  '/practice-bill.jpg': [ 210198, 373, 0, 0, 373 ],
+  '/reader/tesseract-core-relaxedsimd-lstm.wasm.js': [ 1442181 ],
+  '/reader/eng.traineddata.gz': [ 2956536 ]
+}
