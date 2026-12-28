@@ -1,0 +1,18 @@
+# Read-only checks after AWS sign-in. The account ID is masked. Nothing else changed.
+2026-12-28 12:23:50 IST
+$ aws freetier get-account-plan-state --region us-east-1
+{
+    "accountId": "********5924",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+        "amount": 100.0,
+        "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-06-28T06:52:05.644000+00:00"
+}
+exit: 0
+$ aws amplifygen3 app list
+No apps found in this account and region.
+Create one with 'aws amplifygen3 create'.
+exit: 0

@@ -1,0 +1,17 @@
+# Official command: /plugin install aws-core@claude-plugins-official
+# Same install through the Claude Code CLI, project scope so it is recorded in this repo
+2026-12-28 11:32:03 IST
+$ claude --version
+2.1.358 (Claude Code)
+
+$ claude plugin install aws-core@claude-plugins-official --scope project
+Adding marketplace "claude-plugins-official"…
+Installing plugin "aws-core@claude-plugins-official"...✔ Successfully installed plugin: aws-core@claude-plugins-official (scope: project)
+⚠ Review what aws-core@claude-plugins-official can do:
+  ❯ A hook may approve or rewrite every shell command before you're asked
+    Couldn't check what this hook does
+  ❯ A hook may approve or rewrite every call matching “use_aws|mcp__aws.*|mcp__plugin_.*aws-mcp.*” before you're asked
+    Couldn't check what this hook does
+  To see all permissions, run `claude plugin details aws-core@claude-plugins-official`.
+  To turn this plugin off, run `claude plugin disable aws-core@claude-plugins-official`.
+exit: 0

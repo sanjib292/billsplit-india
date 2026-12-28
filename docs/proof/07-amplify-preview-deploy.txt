@@ -1,0 +1,40 @@
+# First deploy to AWS Amplify, preview environment. The account ID is masked. Nothing else changed.
+2026-12-28 12:35:05 IST
+$ aws amplifygen3 deploy
+Deploying to App "billsplit-india"
+→ App "billsplit-india" not found in account ********5924; creating it...
+→ Creating IAM roles for "billsplit-india"...
+Waiting for IAM role to become available...
+→ Uploading files
+✓ Files uploaded in 0.7s
+IAM role still propagating; retrying in 2s (attempt 2/6)
+IAM role still propagating; retrying in 3s (attempt 3/6)
+
+DeploymentID stuc5y9pb0 created in Environment preview!
+  Visit:    URL Pending
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/preview/stuc5y9pb0
+The deployment URL will be shown once the deployment completes.
+  → Queued...
+  → In progress...
+  ✓ Built in 18s
+  ✓ Deployed in 9.2s
+  ✓ Deployment succeeded! (29s)
+
+DeploymentID stuc5y9pb0 created in Environment preview!
+  Visit:    https://preview-72qg--billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/preview/stuc5y9pb0
+A new URL can take up to a minute to reach every edge location, so the first visitors may see intermittent errors. No action is needed.
+✓ https://preview-72qg--billsplit-india.amplify.app answers 200 after 1s
+
+Using an AI coding agent? Install the Amplify Gen 3 skill so the agent knows the Gen 3 commands and config:
+  aws agent-toolkit add-skill --skill-name aws-amplify
+exit: 0
+
+# Public check: plain requests with no cookies and no sign-in
+2026-12-28 12:36:45 IST
+$ curl -sS -D - -o /dev/null https://preview-72qg--billsplit-india.amplify.app
+HTTP/2 200 
+content-type: text/html
+cache-control: public, max-age=3600
+$ curl -sS https://preview-72qg--billsplit-india.amplify.app | grep -o '<title>[^<]*</title>'
+<title>BillSplit India</title>

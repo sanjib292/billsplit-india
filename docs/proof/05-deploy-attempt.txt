@@ -1,0 +1,10 @@
+2026-12-28 11:37:11 IST
+$ aws --version
+aws-cli/2.44.8 Python/3.14.10 Darwin/25.2.0 script-exe/arm64
+$ aws amplifygen3 app list
+AWS credentials not found. Configure credentials and try again.
+exit: 253
+$ aws amplifygen3 create --name billsplit-india
+AWS credentials not found. Configure credentials and try again.
+Nothing was created: no app, no IAM roles and no amplify.jsonc.
+exit: 253

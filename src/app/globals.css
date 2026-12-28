@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/* The maroon folder the bill arrives in, a white thermal slip, and saunf green. */
+@theme {
+  --color-folder: #5a0f24;
+  --color-folder-deep: #430a1a;
+  --color-slip: #ffffff;
+  --color-ink: #1c1417;
+  --color-ink-soft: #6b5c61;
+  --color-saunf: #3f7a2d;
+}
+
+@theme inline {
+  --font-sans: var(--font-anek), system-ui, sans-serif;
+  --font-mono: var(--font-slip), ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-folder);
+  color: var(--color-ink);
+}
+
+/* Torn lower edge of a printed slip. */
+.slip {
+  --tooth: 12px;
+  padding-bottom: calc(var(--tooth) + 1.75rem);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+      bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}

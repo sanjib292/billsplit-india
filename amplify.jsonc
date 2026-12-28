@@ -1,0 +1,10 @@
+{
+  // Amplify Gen 3 config. Values follow the aws-amplify skill (references/getting-started.md, core-app.md).
+  // Env vars and secrets never go in this file.
+  "name": "billsplit-india",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}

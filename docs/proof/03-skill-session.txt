@@ -1,0 +1,64 @@
+Recorded 2026-12-28 11:35 IST
+Fresh Claude Code session started in this repo with: claude -p "<prompt below>" --model sonnet --allowedTools "Skill,Read,Glob,Grep" --strict-mcp-config --output-format stream-json --verbose
+Extracted from the event stream: loaded Amplify skill, every tool call in order, final answer. Local paths shortened to <repo> and ~. Nothing else changed.
+
+=== PROMPT
+Use the aws-core:aws-amplify skill (invoke it with the Skill tool), then read only the reference files it points you to for a first deploy.
+Project: BillSplit India, this folder. A new Next.js 16 App Router app, no backend yet, no amplify.jsonc. Planned: bill photo OCR running in the browser, split maths in TypeScript, UPI QR codes made in the browser, ledger kept on the device. Hard limit: zero spend, free Basic plan only. Judges need a public URL with no sign-in.
+Check package.json and next.config.ts, then answer in under 350 words, in plain markdown:
+1. Gen 3 or Gen 2, and the skill's rule that decides it.
+2. Whether this Next.js version is supported by the adapter.
+3. The exact commands in order from here to a preview URL, and then to production.
+4. Which steps need the owner's own yes.
+5. Three things in the skill that should change how we build or host this app, with the reference file each came from.
+Do not run commands and do not change files.
+
+=== SESSION START
+model: claude-sonnet-5-6
+amplify skill loaded: aws-core:aws-amplify
+
+=== TOOL CALLS
+Skill {"skill": "aws-core:aws-amplify"}
+Read {"file_path": "<repo>/package.json"}
+Read {"file_path": "<repo>/next.config.ts"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/getting-started.md"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/core-app.md"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/deployment-deploy.md"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/agent-workflows.md"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/what-not-to-do.md"}
+Glob {"pattern": "{amplify*,amplify/**/*,aws-exports.js,.env*,.gitignore,.amplifyignore,package-lock.json,src/aws-exports.js}"}
+Read {"file_path": "<repo>/.gitignore"}
+Read {"file_path": "~/.claude/plugins/cache/claude-plugins-official/aws-core/1.4.0/skills/aws-amplify/references/domains.md", "limit": 40}
+
+=== ANSWER (success, 13 turns)
+**1. Gen 3.** Rule: "Nothing, or no project: Gen 3". There's no `amplify.jsonc`, `amplify/` folder, `amplify_outputs.json` or `@aws-amplify/*` dependency. The rule adds a database and sign-in by default, but you have no backend, so deploy the web app only.
+
+**2. Yes.** `next` 16.5.3 is in the supported range (16.0 and later), with no upgrade warning. `next.config.ts` needs no adapter changes.
+
+**3. Commands** (Node 22+ and the latest AWS CLI v2 required):
+
+```bash
+aws --version
+aws login
+aws amplifygen3 app list
+npm run build                                   # recommended
+aws amplifygen3 app get --app billsplit-india   # should not already exist
+aws amplifygen3 create --name billsplit-india
+aws amplifygen3 deploy                          # prints preview URL
+aws amplifygen3 deploy -e production            # after your yes
+```
+
+Give judges the production URL the CLI prints, and leave access control off.
+
+**4. Your yes**
+- **Skill requires it:** production deploy, and installing or updating the AWS CLI if that needs `sudo`.
+- **I'd also ask:** AWS account and login (not in your accounts list), app name (it's in the URL and can't be renamed), and `create`/first deploy, which makes IAM roles.
+
+**5. What changes our plan**
+- **Zero spend is unverified** (`what-not-to-do.md`). No CLI command shows your plan, and the files I read give no Basic allowances. Check the [pricing page](https://aws.amazon.com/amplify/pricing/) and your console plan **before `create`**.
+- **The build has broad AWS access** (`SKILL.md`). The CLI-created role carries `PowerUserAccess`, so a malicious install script could use it. Keep dependencies few and the lock file committed once this is a git repo.
+- **Security headers go in `next.config.ts`** (`SKILL.md`); `amplify.jsonc` has none. My inference: a CSP must allow your OCR library's WebAssembly and workers, so test OCR on preview.
+
+Also, `deploy` uploads the folder as it is on disk (`deployment-deploy.md`). `.env*` and `*.pem` are ignored; other key files would be uploaded.
+
+I ran no commands and changed no files. Besides your two files, I checked for Gen 2 markers and `.gitignore`.
