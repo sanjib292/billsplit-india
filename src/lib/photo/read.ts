@@ -1,5 +1,6 @@
 import type { Worker } from "tesseract.js";
 import {
+  type Box,
   DEEP_SHADOW_LEVEL,
   evenLight,
   findPaper,
@@ -195,6 +196,19 @@ function clean(photo: ImageBitmap, turn: number, tableLevel: number) {
   return { upright: upright.canvas, even };
 }
 
+type Symbols = { text: string; confidence: number; bbox: Box }[];
+
+/** What the first character of a word looks like beside the rest of it. */
+function startOf([first, ...rest]: Symbols): Pick<Word, "weakStart" | "wideStart"> {
+  if (!first || rest.length === 0) return {};
+  const width = ({ bbox }: Symbols[number]) => bbox.x1 - bbox.x0;
+  const digits = rest.filter(({ text }) => /\d/.test(text)).map(width).sort((a, b) => a - b);
+  return {
+    weakStart: Math.min(...rest.map(({ confidence }) => confidence)) - first.confidence,
+    wideStart: digits.length > 0 && width(first) > digits[Math.floor(digits.length / 2)] * 1.6,
+  };
+}
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 type Look = { bill: ReadBill; legible: number; turn: number; upright: HTMLCanvasElement };
@@ -236,7 +250,11 @@ export async function readPhoto(file: Blob, onProgress: OnProgress): Promise<Rea
       const rows = (data.blocks ?? []).flatMap((block) =>
         block.paragraphs.flatMap((paragraph) =>
           paragraph.lines.map((line) =>
-            line.words.map(({ text, confidence, bbox }): Word => ({ text, confidence, box: bbox })),
+            line.words.map(({ text, confidence, bbox, symbols }): Word => {
+              // Crushed paper can leave a blank in front of a word.
+              const printed = symbols.filter((symbol) => symbol.text.trim() !== "");
+              return { text: text.trim(), confidence, box: bbox, ...startOf(printed) };
+            }),
           ),
         ),
       );

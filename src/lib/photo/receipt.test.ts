@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { legibility, readNumber, readReceipt, type Word } from "./receipt";
 
-/** Rows as the reader would return them. A trailing "~" marks a word it was unsure of. */
+/**
+ * Rows as the reader would return them. A trailing "~" marks a word it was unsure of, and a trailing
+ * "^" one whose first character it was a little less sure of than the rest. A leading "_" marks one
+ * whose first character is twice as wide as it should be.
+ */
 function rows(text: string): Word[][] {
   return text
     .trim()
@@ -11,8 +15,10 @@ function rows(text: string): Word[][] {
         .trim()
         .split(/\s+/)
         .map((raw, index) => ({
-          text: raw.replace(/~$/, ""),
-          confidence: raw.endsWith("~") ? 40 : 95,
+          text: raw.replace(/^_|[~^]$/g, ""),
+          confidence: raw.endsWith("~") ? 40 : raw.endsWith("^") ? 70 : 95,
+          weakStart: raw.endsWith("^") ? 4 : 0,
+          wideStart: raw.startsWith("_"),
           box: { x0: index * 90, y0: row * 40, x1: index * 90 + 80, y1: row * 40 + 30 },
         })),
     );
@@ -248,4 +254,122 @@ it("comes back empty, not broken, for a photo with no bill in it", () => {
   const nothing = { items: [], charges: [], totalPaise: null };
   expect(readReceipt([])).toMatchObject(nothing);
   expect(read("~~ | .\nHELLO WORLD\nxx")).toMatchObject(nothing);
+});
+
+describe("the rupee sign, which the reader has never learned", () => {
+  const items = (text: string) =>
+    read(text).items.map((item) => [item.name, item.qty, item.paise / 100, item.doubt]);
+
+  it("is not taken for the first digit of an amount", () => {
+    const bill = read(`
+      Mockup Mess
+      12 Made Up Lane, Chennai,
+      Tamil Nadu 793531
+      Date: Time: 15:46 Table: 13
+      21/12/2026
+      CUSTOMER - A Guest
+      2 X Masala Dosa 3538.00^
+      1 x Paneer Butter 3295.00^
+      Masala
+      2 xX~ Hakka Noodles 3878.00^
+      1 x Butter Naan $399.00~
+      SUBTOTAL: 32,110.00^
+      CGST (9%): 3189.90^
+      SGST (9%): 3189.90^
+      TOTAL: _2,489.80~`);
+    expect(bill).toMatchObject({
+      restaurant: "Mockup Mess",
+      printed: "21/12/2026, 15:46",
+      items: [
+        { name: "Masala Dosa", qty: 2, paise: 53800, doubt: null },
+        { name: "Paneer Butter Masala", qty: 1, paise: 29500, doubt: null },
+        { name: "Hakka Noodles", qty: 2, paise: 87800, doubt: null },
+        { name: "Butter Naan", qty: 1, paise: 39900, doubt: null },
+      ],
+      charges: [{ paise: 18990 }, { paise: 18990 }],
+      totalPaise: 248980,
+    });
+  });
+
+  it("is dropped from the rate as well as the amount", () => {
+    expect(
+      items("Item Qty Rate Amount\nRoti 3 370.00^ 3210.00^\nDal 1 $260.00~ 3260.00^\nTotal 3470.00^"),
+    ).toEqual([
+      ["Roti", 3, 210, null],
+      ["Dal", 1, 260, null],
+    ]);
+  });
+
+  it("is dropped when it stands apart, and when Rs. or INR is printed instead", () => {
+    expect(items("2 x Roti 3~ 80.00\n1 x Dal ¥~ 260.00\nTotal 3~ 340.00")).toEqual([
+      ["Roti", 2, 80, null],
+      ["Dal", 1, 260, null],
+    ]);
+    for (const sign of ["Rs.", "Rs", "INR"])
+      expect(items(`2 x Roti ${sign} 80.00\n1 x Dal ${sign} 260.00\nTotal ${sign} 340.00`)).toEqual([
+        ["Roti", 2, 80, null],
+        ["Dal", 1, 260, null],
+      ]);
+  });
+
+  it("works on whole rupees with a slash and dash", () => {
+    expect(items("Roti 380/-^\nDal 3260/-^\nTotal %340/-~")).toEqual([
+      ["Roti", 1, 80, null],
+      ["Dal", 1, 260, null],
+    ]);
+  });
+
+  it("lets the total settle a line that could go either way, and marks it for a look", () => {
+    const worked = "One digit was unclear, so this was worked out from the rest of the bill.";
+    // The sign on the last dish was lost, so its 3 is real.
+    expect(items("Kulfi 3180.00^\nDal 3260.00^\nLime Soda 360.00^\nTotal 3800.00^")).toEqual([
+      ["Kulfi", 1, 180, null],
+      ["Dal", 1, 260, null],
+      ["Lime Soda", 1, 360, worked],
+    ]);
+    // Here 380 + 60 and 80 + 360 both fit the total, so the payer has to look at both.
+    const both = items("Roti 380.00^\nDal 3260.00^\nLime Soda 360.00^\nTotal 3700.00^");
+    expect(both.map((item) => item[3])).toEqual([worked, null, worked]);
+  });
+
+  it("is not imagined on a bill whose prices really start with 3", () => {
+    expect(items("Thali 350.00\nBiryani 380.00\nPaneer 320.00\nTotal 1,050.00")).toEqual([
+      ["Thali", 1, 350, null],
+      ["Biryani", 1, 380, null],
+      ["Paneer", 1, 320, null],
+    ]);
+    expect(items("Party Thali 3250.00\nTotal 3250.00")).toEqual([["Party Thali", 1, 3250, null]]);
+    // One faint digit is not enough to doubt the rest.
+    expect(items("Thali 350.00^\nDal 120.00\nRoti 40.00\nTotal 510.00")).toEqual([
+      ["Thali", 1, 350, null],
+      ["Dal", 1, 120, null],
+      ["Roti", 1, 40, null],
+    ]);
+  });
+
+  it("is any digit or mark, and a swallowed one leaves a wide first digit", () => {
+    expect(
+      items("Murgh Malai 2760.00^\nDal ®345.00~\nPulao _230.00^\nRoti 8175.00^\nTotal ?1,510.00~"),
+    ).toEqual([
+      ["Murgh Malai", 1, 760, null],
+      ["Dal", 1, 345, null],
+      ["Pulao", 1, 230, null],
+      ["Roti", 1, 175, null],
+    ]);
+  });
+
+  it("can sit so close to the quantity that the two are read as one", () => {
+    expect(items("Item Qty Rate Amount\nRajma 1%190.00 190.00\nRoti 2 ¥20.00~ ¥40.00~\nTotal 230.00")).toEqual([
+      ["Rajma", 1, 190, null],
+      ["Roti", 2, 40, null],
+    ]);
+  });
+
+  it("leaves a dish out, not on the end of another, when its amount is spoilt", () => {
+    expect(items("Pakora ¥270/-~\nKesar Lassi Tie60/-~\nTotal ¥430/-~").map((item) => item[0])).toEqual(["Pakora"]);
+  });
+
+  it("does not make a clear bill look like gibberish", () => {
+    expect(legibility(rows("2 x Masala Dosa 3538.00~\n1 x Idli ¥60.00~"))).toBe(1);
+  });
 });

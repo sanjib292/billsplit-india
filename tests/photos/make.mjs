@@ -2,7 +2,7 @@
  * Draws the test bills as phone photos: a printed slip on a table, tilted, leaning away, shadowed,
  * creased, dim or out of focus. They are drawings made by Chrome, not photos from a camera.
  *
- *   node tests/photos/make.mjs
+ *   node tests/photos/make.mjs [only this photo set]
  */
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -11,8 +11,15 @@ import { photoBills } from "./bills.mjs";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const WIDTH = 38;
 
+const only = process.argv[2];
+
 const amount = (bill, value) =>
-  bill.whole ? String(value) : value.toLocaleString("en-IN", { minimumFractionDigits: 2 });
+  (value < 0 ? "-" : "") +
+  (bill.sign ?? "") +
+  (bill.whole
+    ? String(Math.abs(value))
+    : Math.abs(value).toLocaleString("en-IN", { minimumFractionDigits: 2 })) +
+  (bill.dash ?? "");
 const ends = (left, right) => left + right.padStart(Math.max(1, WIDTH - left.length));
 const rule = "-".repeat(WIDTH);
 
@@ -38,6 +45,13 @@ function print(bill) {
     rows.push(rule);
     for (const { name, qty, amount: total } of bill.items)
       rows.push(ends(`${name}${qty > 1 ? ` x${qty}` : ""}`, amount(bill, total)));
+  } else if (bill.style === "times") {
+    // "2 x Masala Dosa" with the amount, as many billing apps print it. No headings.
+    rows.push(rule);
+    for (const { name, qty, amount: total } of bill.items) {
+      const [first, ...rest] = wrap(`${qty} x ${name}`, 24);
+      rows.push(ends(first, amount(bill, total)), ...rest);
+    }
   } else if (bill.quantityFirst) {
     rows.push(ends("Qty Item", "Amount"), rule);
     for (const { name, qty, amount: total } of bill.items)
@@ -63,7 +77,7 @@ function print(bill) {
 }
 
 const page = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 2 });
-for (const bill of photoBills) {
+for (const bill of photoBills.filter(({ set }) => !only || (set ?? "practice") === only)) {
   const { font, tilt, lean = 0, shadow, crease, dim, far, blur = 0.35 } = bill.photo;
   const { shade = 0.56, ink = "#2b2a2e", table, light, turn = 0 } = bill.photo;
   const { paper = "#f4f2ec", glare, size = far ? 21 : 28 } = bill.photo;
@@ -93,7 +107,7 @@ for (const bill of photoBills) {
     <feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <div class="table"><div class="slip">${center(`<span class="big">${bill.restaurant}</span>`)}${bill.head.map(center).join("")}
 ${print(bill)}
-<span class="big">${ends(bill.total[0], amount(bill, bill.total[1])).replace(/ {5}( *)/, (gap) => " ".repeat(Math.max(1, gap.length - 5)))}</span>
+<span class="big">${ends(bill.total[0], (bill.totalSign ?? "") + amount(bill, bill.total[1])).replace(/ {5}( *)/, (gap) => " ".repeat(Math.max(1, gap.length - 5)))}</span>
 ${rule}
 ${bill.foot.map(center).join("")}</div>
   <div class="light"></div><div class="dim"></div><div class="glare"></div>

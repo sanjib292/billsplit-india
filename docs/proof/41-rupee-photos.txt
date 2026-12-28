@@ -1,0 +1,132 @@
+2026-12-28 16:23:14 IST
+New bills with the rupee sign, on the laptop. The first two runs are first tries, kept as they came out.
+
+=== First set, first try
+MISS rupee-app: Rupee sign, no headings, an address with a PIN code
+       2.4s, the app said "₹4,000.00 too much"
+       wrong: charges 2143.01, 2143.01
+MISS rupee-rate: Rupee sign on the rate and the amount, in shadow
+       2.5s, the app said "₹17,800.00 is missing"
+       wrong: Zeera Pulao x1 230
+       wrong: Phirni x3 285
+       wrong: read but not on the bill: Zeera Pulao x1 2230
+       wrong: read but not on the bill: Phirni 3 95.00 x1 285
+       wrong: total 22200
+       wrong: charges 299.75, 52.37, 52.37, 0.51
+MISS rupee-dash: Whole rupees with a slash and dash, creased
+       2.0s, the app said "₹300.00 is missing"
+       wrong: Pav Bhaji x1 140
+       wrong: "Paneer Pakora" was read as "Paneer pakora Kesar Lassi x2 Tie60"
+       wrong: Kesar Lassi x2 160
+ok   rupee-spaced: Rupee sign with a space after it, faded
+       1.4s, the app said "Every line adds up"
+MISS rupee-threes: Rupee sign, with prices that really start with 3 and 7
+       1.9s, the app said "₹4,200.00 too much"
+       wrong: Keema Pav x2 370
+       wrong: Irani Chai x5 200
+       wrong: read but not on the bill: Keema Pav x2 2370
+       wrong: read but not on the bill: Irani Chai x5 2200
+       wrong: charges 233.75, 33.75, 0.5
+MISS rupee-long: Rupee sign, ten items and a discount, far from the camera
+       2.6s, the app said "₹4,456.50 too much"
+       wrong: Butter Naan x8 440
+       wrong: read but not on the bill: Butter Naan x8 2440
+       wrong: charges 2102.71, 102.71, 0.08
+
+1 of 6 bills with every amount right
+27 of 34 item lines with the right quantity and amount
+26 of 34 item names exactly right
+Requests to any other site: none
+
+=== Second set, first try, after a better fix
+MISS sign-crushed: Rupee sign, crushed and tilted, both columns
+       2.4s, the app said "₹130.00 is missing"
+       wrong: Chole Kulche x2 260
+       wrong: "Rajma Chawal" was read as "Rajma Chawal 1%190.00"
+       wrong: "Missi Roti" was read as "Missi Rotl"
+       wrong: read but not on the bill: Chole Kulche x2 130
+ok   sign-upside-down: Rupee sign, no headings, photographed upside down
+       6.4s, the app said "Every line adds up"
+ok   sign-dim: Rupee sign, whole rupees, in a dim room
+       1.4s, the app said "Every line adds up"
+ok   sign-total-only: Rupee sign on the total only
+       1.4s, the app said "Every line adds up"
+ok   sign-under: Rupee sign, quantity and rate under the name, faded and in shadow
+       0.9s, the app said "Every line adds up"
+ok   sign-one-dish: Rupee sign and a single dish, with nothing else to check it against
+       0.9s, the app said "Every line adds up"
+
+5 of 6 bills with every amount right
+22 of 23 item lines with the right quantity and amount
+20 of 23 item names exactly right
+Requests to any other site: none
+
+=== All 30 test photos after the last fixes
+ok   columns: Item, Qty, Rate, Amount
+       1.9s, the app said "Every line adds up"
+ok   numbered: Serial number first, long names wrap to a second line
+       1.9s, the app said "Every line adds up"
+ok   quantity-first: Quantity in front of the name, no rate column
+       1.9s, the app said "Every line adds up"
+ok   whole-rupees: Whole rupees, a discount, and drinks
+       1.4s, the app said "Every line adds up"
+ok   creased: Item, Qty, Rate, Amount on a creased slip
+       1.4s, the app said "Every line adds up"
+ok   far-away: Small in the frame, out of focus, low light
+       1.4s, the app said "Every line adds up"
+ok   blind-shade: Deep shadow across half the slip
+       2.0s, the app said "Every line adds up"
+ok   blind-sideways: Phone held sideways
+       3.4s, the app said "Every line adds up"
+ok   blind-faded: Worn printer, faded ink
+       1.4s, the app said "Every line adds up"
+ok   blind-white-table: White table, yellow light, whole rupees
+       1.4s, the app said "Every line adds up"
+ok   blind-crushed: Badly creased, long names, serial numbers
+       1.5s, the app said "It adds up. Look at one line"
+       wrong: "Lagan nu Custard" was read as "Lagan ny Custard"
+ok   blind-shaky: Shaky, small and tilted, no headings worth reading
+       1.4s, the app said "Every line adds up"
+ok   fresh-under: Dish on one line, quantity x rate on the next
+       1.4s, the app said "Every line adds up"
+ok   fresh-sections: Menu sections in capitals, pink paper
+       1.4s, the app said "Every line adds up"
+ok   fresh-plain: No headings, tax already in the prices
+       0.9s, the app said "Every line adds up"
+ok   fresh-long: Fifteen items, small print
+       2.0s, the app said "Every line adds up"
+ok   fresh-upside-down: Upside down, quantity first
+       6.0s, the app said "Every line adds up"
+ok   fresh-worst: Faded, creased, in shadow and tilted, all at once
+       0.9s, the app said "Every line adds up"
+ok   rupee-app: Rupee sign, no headings, an address with a PIN code
+       1.5s, the app said "Every line adds up"
+ok   rupee-rate: Rupee sign on the rate and the amount, in shadow
+       1.4s, the app said "Every line adds up"
+MISS rupee-dash: Whole rupees with a slash and dash, creased
+       1.4s, the app said "₹30.00 is missing"
+       wrong: charges 
+ok   rupee-spaced: Rupee sign with a space after it, faded
+       1.3s, the app said "Every line adds up"
+ok   rupee-threes: Rupee sign, with prices that really start with 3 and 7
+       1.3s, the app said "Every line adds up"
+ok   rupee-long: Rupee sign, ten items and a discount, far from the camera
+       1.4s, the app said "Every line adds up"
+ok   sign-crushed: Rupee sign, crushed and tilted, both columns
+       1.5s, the app said "Every line adds up"
+       wrong: "Missi Roti" was read as "Missi Rotl"
+ok   sign-upside-down: Rupee sign, no headings, photographed upside down
+       5.9s, the app said "Every line adds up"
+ok   sign-dim: Rupee sign, whole rupees, in a dim room
+       1.4s, the app said "Every line adds up"
+ok   sign-total-only: Rupee sign on the total only
+       1.4s, the app said "Every line adds up"
+ok   sign-under: Rupee sign, quantity and rate under the name, faded and in shadow
+       1.4s, the app said "Every line adds up"
+ok   sign-one-dish: Rupee sign and a single dish, with nothing else to check it against
+       0.8s, the app said "Every line adds up"
+
+29 of 30 bills with every amount right
+156 of 156 item lines with the right quantity and amount
+154 of 156 item names exactly right
+Requests to any other site: none

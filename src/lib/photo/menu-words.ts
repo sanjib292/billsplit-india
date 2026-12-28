@@ -55,5 +55,5 @@ export function snapToMenu(word: string): string {
   if (near.length === 0 || (near.length > 1 && near[1].off === near[0].off)) return word;
   const match = near[0].menuWord;
   if (word === word.toUpperCase()) return match.toUpperCase();
-  return /^[A-Z]/.test(word) ? match[0].toUpperCase() + match.slice(1) : match;
+  return /^.?[A-Z]/.test(word) ? match[0].toUpperCase() + match.slice(1) : match;
 }

@@ -3,7 +3,15 @@ import { snapToMenu } from "./menu-words";
 import type { Box } from "./prepare";
 
 /** One word the reader saw. Confidence runs from 0 to 100. */
-export type Word = { text: string; confidence: number; box: Box };
+export type Word = {
+  text: string;
+  confidence: number;
+  box: Box;
+  /** How much less sure the reader was of the first character than of the rest. */
+  weakStart?: number;
+  /** The first character takes up the room of two, so something in front of it was not read. */
+  wideStart?: boolean;
+};
 
 export type ReadItem = {
   name: string;
@@ -46,10 +54,10 @@ type Token = { text: string; confidence: number; box: Box; paise: number | null;
 
 /** Reads "1,050.00", "380", "-0.16", "(158)" or "230,00". Null if it is not a number. */
 export function readNumber(raw: string): { paise: number; decimals: boolean; fixed: boolean } | null {
-  let text = raw.replace(/^[₹$]|^(rs|inr)\.?/i, "").replace(/[)\]}|'"`_:;*]+$/, (end) => (end[0] === ")" && raw.includes("(") ? ")" : ""));
+  let text = raw.replace(/^[₹$¥€£%]|^(rs|inr)\.?/i, "").replace(/[)\]}|'"`_:;*]+$/, (end) => (end[0] === ")" && raw.includes("(") ? ")" : ""));
   if (text.startsWith("(") && !text.endsWith(")")) return null; // The start of "(2 pcs)".
   const negative = /^[-~\u2013\u2014\u2212]/.test(text) || /^\(.*\)$/.test(text);
-  text = text.replace(/^[-~\u2013\u2014\u2212(]+|\)$/g, "").replace(/\/-$/, "").replace(/[.,]$/, "");
+  text = text.replace(/^[-~\u2013\u2014\u2212(]+|\)$/g, "").replace(/\/-?$/, "").replace(/[.,]$/, "");
   const digits = text.replace(/\D/g, "").length;
   if (digits === 0 || digits * 2 < text.length) return null;
   const swapped = text.replace(/[OoDQlIi|!SsBZz]/g, (char) => LOOKALIKES[char]);
@@ -64,9 +72,25 @@ export function readNumber(raw: string): { paise: number; decimals: boolean; fix
   return { paise: negative ? -paise : paise, decimals: match[2] !== undefined, fixed: swapped !== text };
 }
 
+/** Splits a quantity from the amount after it, when "1 ₹190.00" was read as "1%190.00". */
+function unstick(word: Word): Word[] {
+  const parts = /^(\d{1,2})[₹$¥€£%](\d[\d,]*(?:[.,]\d{2}|\/-?)?)$/.exec(word.text);
+  if (!parts) return [word];
+  const { x0, x1 } = word.box;
+  const cut = x0 + ((x1 - x0) * parts[1].length) / word.text.length;
+  return [
+    { ...word, text: parts[1], box: { ...word.box, x1: cut } },
+    { ...word, text: parts[2], box: { ...word.box, x0: cut } },
+  ];
+}
+
+/** A currency sign printed apart from its amount, as in "Rs. 480.00". */
+const LONE_SIGN = /^([₹$¥€£%]|rs[.,]?|inr)$/i;
+
 function toTokens(row: readonly Word[]): Token[] {
   const joined: Word[] = [];
-  for (const word of row) {
+  for (const [index, word] of row.entries()) {
+    if (LONE_SIGN.test(word.text) && readNumber(row[index + 1]?.text ?? "")) continue;
     const last = joined.at(-1);
     // "460. 09" and "1, 050.00" are one number that the reader split at the full stop or comma.
     if (last && /\d[.,]$/.test(last.text) && /^\d{2,3}([.,]\d+)?$/.test(word.text)) {
@@ -98,9 +122,14 @@ function around(boxes: readonly Box[]): Box | null {
   };
 }
 
-/** The part of the characters the reader was sure of, from 0 to 1. Gibberish scores low. */
+const AMOUNT = /^\D?\d{1,3}(,?\d{2,3})*([.,]\d{2})?(\/-?)?$/;
+
+/**
+ * The part of the characters the reader was sure of, from 0 to 1. Gibberish scores low. Amounts are
+ * left out, because a rupee sign makes the reader unsure of a clear one.
+ */
 export function legibility(rows: readonly (readonly Word[])[]): number {
-  const words = rows.flat();
+  const words = rows.flat().filter((word) => !AMOUNT.test(word.text));
   const count = (list: readonly Word[]) => sum(list.map((word) => word.text.length));
   return words.length === 0 ? 0 : count(words.filter((word) => word.confidence >= 70)) / count(words);
 }
@@ -152,7 +181,7 @@ function toDraft(tokens: readonly Token[]): Draft {
   if (first && name.length > 1) {
     leading = Number(first[1]);
     name = name.slice(1);
-    if (/^[x×]$/i.test(name[0]?.text ?? "") && name.length > 1) name = name.slice(1);
+    if (/^[x×]{1,2}$/i.test(name[0]?.text ?? "") && name.length > 1) name = name.slice(1);
   }
   return {
     name: cleanName(name),
@@ -294,8 +323,108 @@ function withoutSpecks(rows: readonly (readonly Word[])[]): Word[][] {
   );
 }
 
+type Rows = readonly (readonly Word[])[];
+
+/** Something other than a digit in front of an amount. A minus or "x2" is not a currency sign. */
+const SIGN_AS_SYMBOL = /^[^\d\s.,\-~(x×@#\u2013\u2014\u2212](?=\d)/i;
+/** Real digits are read evenly. A rupee sign read as a digit is a little less sure than the rest. */
+const WEAK = 0.6;
+
+/** A rupee sign with a space after it. Real quantities are read surely. */
+const isLoneSign = ({ text, confidence }: Word) =>
+  /^[₹$¥€£%]$/.test(text) || (confidence < 60 && /^(\d|[^\d\s]{1,2})$/.test(text));
+
+/**
+ * The reader has never learned the rupee sign. It either returns another character for it, so
+ * "₹538.00" comes back as "3538.00", or swallows it into the first digit, which then looks twice as
+ * wide. This finds the amounts whose first character is really the sign. Null when the bill shows
+ * no trace of one, which is only decided from all its amounts together.
+ */
+function findSigns(rows: Rows): { sure: Set<Word>; possible: Word[] } | null {
+  const sure = new Set<Word>();
+  const possible: Word[] = [];
+  let amounts = 0;
+  let signed = 0;
+  for (const row of rows) {
+    const last = row.findLast((word) => /\d/.test(word.text));
+    for (const [index, word] of row.entries()) {
+      if (!AMOUNT.test(word.text) || !(/[.,]\d{2}(\/-?)?$/.test(word.text) || word === last)) continue;
+      if (/^\D?\d?$|^\d{6,}$/.test(word.text)) continue; // A count, or a PIN code in the address.
+      amounts += 1;
+      const before = row[index - 1];
+      if (before && isLoneSign(before)) sure.add(before);
+      else if (SIGN_AS_SYMBOL.test(word.text)) sure.add(word);
+      else if (word.wideStart) signed += 1;
+      else if (/^\d{2}/.test(word.text)) {
+        possible.push(word);
+        if ((word.weakStart ?? 0) > WEAK) sure.add(word);
+      }
+    }
+  }
+  signed += sure.size;
+  return signed >= 2 && signed * 2 >= amounts ? { sure, possible } : null;
+}
+
+const withoutSigns = (rows: Rows, signs: ReadonlySet<Word>): Rows =>
+  rows.map((row) =>
+    row.flatMap((word) => {
+      if (!signs.has(word)) return [word];
+      if (isLoneSign(word)) return [];
+      // The reader's doubt was about the sign, so it says nothing about the rest.
+      const confidence = Math.max(word.confidence, 90);
+      return [{ ...word, text: word.text.slice(1), confidence }];
+    }),
+  );
+
+/** Every way to change none, then one, then two of these. */
+function changes(words: readonly Word[]): Word[][][] {
+  const pairs = words.flatMap((word, index) => words.slice(index + 1).map((other) => [word, other]));
+  return [[[]], words.map((word) => [word]), words.length > 24 ? [] : pairs];
+}
+
+/** CGST and SGST are always the same amount, so a reading where they differ is wrong. */
+const halvesAgree = ({ charges }: ReadBill) =>
+  new Set(charges.filter(({ label }) => /\b[cs]gst\b/i.test(label)).map(({ paise }) => paise)).size < 2;
+
 /** Turns rows of words, top to bottom, into a bill. Lines it cannot be sure of carry a doubt. */
-export function readReceipt(rows: readonly (readonly Word[])[]): ReadBill {
+export function readReceipt(read: Rows): ReadBill {
+  const rows = read.map((row) => row.flatMap(unstick));
+  const signs = findSigns(rows);
+  if (!signs) return readRows(rows);
+
+  const readWith = (changed: readonly Word[]) => {
+    const picked = new Set(signs.sure);
+    for (const word of changed) if (!picked.delete(word)) picked.add(word);
+    return readRows(withoutSigns(rows, picked));
+  };
+  // The bill's own sums decide which digits were rupee signs. The closest calls are tried first.
+  const closest = signs.possible.toSorted(
+    (a, b) => Math.abs((a.weakStart ?? 0) - WEAK) - Math.abs((b.weakStart ?? 0) - WEAK),
+  );
+  for (const tries of changes(closest)) {
+    const found = tries
+      .map((changed) => ({ changed, bill: readWith(changed) }))
+      .filter(({ bill }) => addsUp(bill) && halvesAgree(bill));
+    if (found.length === 0) continue;
+    // If more than one line could explain the total, all of them are marked for a look.
+    const heights = found.flatMap(({ changed }) =>
+      changed.map(({ box }) => (box.y0 + box.y1) / 2),
+    );
+    const { bill } = found[0];
+    return {
+      ...bill,
+      items: bill.items.map((item) =>
+        heights.some((y) => item.box !== null && y > item.box.y0 && y < item.box.y1)
+          ? { ...item, doubt: REPAIRED }
+          : item,
+      ),
+    };
+  }
+  const plain = readRows(rows);
+  return addsUp(plain) ? plain : readWith([]);
+}
+
+function readRows(rows: Rows): ReadBill {
   const lines = withoutSpecks(rows)
     .map((row) => {
       const tokens = toTokens(row);
@@ -329,18 +458,36 @@ export function readReceipt(rows: readonly (readonly Word[])[]): ReadBill {
   let foodEnd = kinds.findIndex((value, index) => index > heading && isMoneyRow(value));
   if (foodEnd < 0) foodEnd = lines.length;
 
+  // With no headings, an address or a bill number above the food can look like an item. If most
+  // prices are printed with paise, the food starts at the first one that is.
+  const hasPaise = (index: number) => lines[index].tokens.some(({ text }) => /\d[.,]\d{2}$/.test(text));
+  const itemRows = kinds.flatMap((value, index) =>
+    value === "item" && index > heading && index < foodEnd ? [index] : [],
+  );
+  const withPaise = itemRows.filter(hasPaise);
+  const foodStart =
+    heading >= 0 ? heading + 1 : withPaise.length * 2 > itemRows.length ? withPaise[0] : 0;
+
   const drafts: Draft[] = [];
+  let firstItem = lines.length;
   let waiting: Draft | null = null;
   for (let index = heading + 1; index < foodEnd; index += 1) {
-    const { draft, text } = lines[index];
+    const { draft, text, tokens } = lines[index];
+    if (index < foodStart && kinds[index] === "item") continue;
+    // A six digit number with no comma is a PIN code, not a price.
+    if (heading < 0 && drafts.length === 0 && /^\d{6}$/.test(tokens.at(-1)?.text ?? "")) continue;
     if (kinds[index] === "item") {
       // With no headings to go by, dates and bill numbers above the food look like items.
       if (heading < 0 && (DATE.test(text) || TIME.test(text) || /\b(table|tbl|bill|order|kot|token|ph|phone|mob|covers|pax|no)\b/i.test(text))) continue;
       drafts.push(draft);
+      firstItem = Math.min(firstItem, index);
       waiting = null;
     } else if (kinds[index] === "text" && letters(draft.name) >= 2 && heading + 1 <= index) {
       const next = kinds.slice(index + 1, foodEnd).find((value) => value !== "note");
       if (next === "numbers") waiting = draft;
+      // "Kesar Lassi Tie60/-" is a dish with a spoilt amount, not the rest of the name above. The
+      // payer is told how much is missing.
+      else if (/\d\/-?$/.test(tokens.at(-1)!.text)) continue;
       else {
         const last = drafts.at(-1);
         const shouting = draft.name === draft.name.toUpperCase();
@@ -385,7 +532,7 @@ export function readReceipt(rows: readonly (readonly Word[])[]): ReadBill {
     .flatMap(({ text, draft, tokens }): Charge[] => {
       const paid = draft.numbers.at(-1);
       if (!paid || paid.paise === null || /%\W*$/.test(text)) return [];
-      const label = cleanName(tokens.filter((token) => !draft.numbers.includes(token)));
+      const label = cleanName(tokens.filter((token) => !draft.numbers.includes(token))).replace(/^\d /, "");
       const paise = LESS.test(text) ? -Math.abs(paid.paise) : paid.paise;
       return paise === 0 ? [] : [{ label: label || "Charge", paise }];
     });
@@ -437,7 +584,10 @@ export function readReceipt(rows: readonly (readonly Word[])[]): ReadBill {
     ({ text, tokens, draft }) =>
       letters(text) >= 4 && draft.numbers.length === 0 && sum(tokens.map((t) => t.confidence)) / tokens.length > 60,
   );
-  const above = top.map(({ text }) => text).join("  ");
+  const above = lines
+    .slice(0, heading >= 0 ? heading : firstItem)
+    .map(({ text }) => text)
+    .join("  ");
   const when = [DATE.exec(above)?.[0], TIME.exec(above)?.[0]].filter(Boolean).join(", ");
 
   return {

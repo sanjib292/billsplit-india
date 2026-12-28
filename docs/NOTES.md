@@ -2,6 +2,41 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: the rupee sign
+
+Tested on the laptop only. Not deployed yet, so the live site still misreads these bills.
+
+### What broke
+
+- **The first bill we did not draw ourselves failed on the live site.** Every price had ₹ in front of it. The English reader has never learned that sign and read it as a 3, so ₹538.00 became 3,538.00. The PIN code in the address became a dish costing 7,93,531 rupees.
+- No wrong money was asked for. The app said the lines were ₹8,14,531 too much and would not split the bill. But the bill was useless without retyping it.
+- **None of our 18 test photos had a ₹ on it.** That is why every test passed.
+
+### What we fixed
+
+- The reader gives two clues. A sign read as a digit is a little less sure than the digits after it. A sign swallowed by the first digit makes that digit look twice as wide.
+- The app looks at all the amounts on the bill before deciding that it uses ₹ at all, so a price that really starts with 3 keeps its 3.
+- When more than one reading could be right, it keeps one that matches the total with CGST equal to SGST. Lines the total cannot settle are marked for a look.
+- An address with a PIN code is no longer a dish, "2 x Dosa" is read as two dosas, and the date is found further down the bill.
+
+### How well it reads ₹, honestly
+
+Twelve new bills with ₹ were drawn, in two sets. Each set was drawn after the code it first tested.
+
+| Test | Bills with every amount right | Lines right |
+| --- | --- | --- |
+| First ₹ set, first try | 1 of 6 | 27 of 34 |
+| Second ₹ set, first try, after a better fix | 5 of 6 | 22 of 23 |
+| All 30 test photos after the last fixes | 29 of 30 | 156 of 156 |
+
+The second row is the fair one. The last row includes photos used to find the faults. The one bill still wrong there loses its packing charge in a crease, and the app says ₹30 is missing.
+
+The bill that failed now reads fully right, in Chrome and in Safari in the iPhone simulator. It is not in this repo because it has a name and a phone number on it.
+
+### Aha moment
+
+- **Our tests agreed with us because we drew them.** The most common character on an Indian bill was missing from all of them, and one outside bill found it in seconds.
+
 ## 28 Dec 2026: polish
 
 Live and tested: https://billsplit-india.amplify.app

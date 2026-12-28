@@ -37,6 +37,9 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `37-polish-deploy.txt` | The polished version deployed to preview and production, every address open, and the account still on the free plan |
 | `38-polish-live-journey.txt` | The 61 checks passing on production |
 | `39-polish-live-photos.txt` | All 18 test photos read on production, and the slow phone timing |
+| `40-rupee-checks.txt` | Unit tests, types, lint, accessibility and the 61 journey checks after the rupee sign fix, on the laptop |
+| `41-rupee-photos.txt` | Both sets of new bills with ₹ on the first try, misses included, then all 30 test photos after the last fixes, on the laptop |
+| `42-rupee-photo.jpg` | A made-up bill with ₹, and what the app read from it, on the laptop |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 

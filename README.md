@@ -43,7 +43,7 @@ npm run build
 
 `npm run dev` and `npm run build` first copy the text reader from `node_modules` into `public/reader`, which is not kept in Git.
 
-`npm run journey:photos -- <url>` puts all 18 test photos through the app and compares the result with what is really on each bill. `npm run photos` draws those photos again.
+`npm run journey:photos -- <url>` puts all 30 test photos through the app and compares the result with what is really on each bill. `npm run photos` draws those photos again.
 
 `npm run journey -- <url>` walks the whole app in your installed Chrome at phone size, scans each QR from a screenshot, and checks the error states. Run `npm start` after a build to test it locally at http://localhost:3000.
 
@@ -70,9 +70,10 @@ Amplify runs `npm ci` and `npm run build`, then serves the `out` folder. A new p
 1. **Find the paper.** The app crops to the slip, straightens it, divides out shadows and darkens faded ink.
 2. **Read it.** [Tesseract.js](https://github.com/naptha/tesseract.js) turns the picture into words, on the phone. The photo is never uploaded or saved.
 3. **Check it with maths.** Quantity times rate has to match each amount, and the lines have to match the total. An unclear digit is repaired only when the whole bill then adds up, and that line is marked for a look.
-4. **Let the payer fix it.** Every line can be tapped and compared with its strip of the photo. The bill can be split only once it adds up.
+4. **Spot the rupee sign.** The reader has never learned ₹ and often returns it as a 3. The app recognises the sign by how unsure or how wide that character is, and by what makes the bill add up.
+5. **Let the payer fix it.** Every line can be tapped and compared with its strip of the photo. The bill can be split only once it adds up.
 
-On six new test photos the first try got every amount right on 5 bills, and 36 of 37 lines. The test photos are drawings made to look like phone photos. No photo from a real camera has been tested yet, and neither have handwritten bills or bills in Indian languages. The full results, including the misses, are in [`docs/NOTES.md`](docs/NOTES.md).
+On six new test photos the first try got every amount right on 5 bills, and 36 of 37 lines. On six more with ₹ in front of the prices, it was 5 bills again, and 22 of 23 lines. The test photos are drawings made to look like phone photos. No photo from a real camera has been tested yet, and neither have handwritten bills or bills in Indian languages. The full results, including the misses, are in [`docs/NOTES.md`](docs/NOTES.md).
 
 The code is in [`src/lib/photo`](src/lib/photo).
 
