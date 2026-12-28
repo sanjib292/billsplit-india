@@ -26,6 +26,14 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `25-live-photo-journey.txt` | The same 56 checks passing on the public URL |
 | `26-live-photos.txt` | All 18 test photos read on the public URL |
 | `27-live-check.jpg` and `28-live-photo-qr.jpg` | Screenshots from the live run |
+| `29-production-deploy.txt` | The first production deploy, and the account still on the free plan |
+| `30-production-journey.txt` | The 56 checks passing on the production address |
+| `31-production-photos.txt` | All 18 test photos read on the production address |
+| `32-production-home.jpg` | The production home page at phone size, with no sign-in |
+| `33-polish-checks.txt` | Unit tests, types, lint, accessibility and the slow phone timing for the polished build, on the laptop |
+| `34-polish-journey.txt` | The 61 checks passing on the polished build, on the laptop |
+| `35-polish-photos.txt` | All 18 test photos read by the polished build, on the laptop |
+| `36-iphone-simulator.jpg` | Photo to QR in Safari, in the iPhone 16 Plus simulator. Not a real phone |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 
@@ -39,6 +47,6 @@ The test photos are drawings of made-up bills, made in Chrome by `tests/photos/m
 | The build command is the adapter, and `output_directory` is `.amplify` | `getting-started.md` | Used for the first two deploys, then replaced by the next row |
 | A Next.js static export needs no adapter, and its output is `out` | `getting-started.md` | In use now. It fixed page moves that reloaded the whole page |
 | Static hosting needs `routes` and `spa_fallback` for addresses that match no file | `core-routes.md` | Both set in `amplify.jsonc`, after direct links gave a 404 |
-| Deploy goes to preview by default, production needs the owner's yes | `SKILL.md`, `deployment-deploy.md` | Will ask before production |
+| Deploy goes to preview by default, production needs the owner's yes | `SKILL.md`, `deployment-deploy.md` | Asked first. The owner said yes, and production went live on 28 Dec 2026 |
 | The build role has broad AWS access | `SKILL.md` | Few dependencies, lock file kept in the repo |
 | `amplify.jsonc` has no headers setting, and a static site cannot set response headers | `core-routes.md` | Accepted for now. A content security policy can go in a meta tag, tested with OCR |

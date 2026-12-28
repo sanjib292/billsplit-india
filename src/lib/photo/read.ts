@@ -22,42 +22,93 @@ export class PhotoError extends Error {
 export type Picture = { url: string; width: number; height: number };
 export type Reading = { bill: ReadBill; picture: Picture };
 
-const SETUP_LIMIT = 120_000;
+/** Slow is fine as long as something keeps arriving. */
+const STALL_LIMIT = 30_000;
+const SETUP_LIMIT = 300_000;
+/** How big the two downloads are once unpacked. Only used to show progress. */
+const LANGUAGE_BYTES = 2_952_873;
+const ENGINE_BYTES = 3_900_000;
 const SMALLEST = 300;
 const LONGEST = 2600;
 const PAPER_WIDTH = 1500;
 /** Real print comes back at 0.9 or more. Shadows and sideways photos read as gibberish below this. */
 const LEGIBLE = 0.65;
 
+type OnProgress = (part: number, step: "download" | "read") => void;
+
 let reader: Promise<Worker> | null = null;
+let loaded = false;
+let onDownload: ((part: number) => void) | null = null;
 let onPart: ((part: number) => void) | null = null;
+
+/**
+ * Fetches a file into the browser's cache and reports its size as it arrives. The library then
+ * finds it there. It could be handed over directly, but version 7 mistakes the data for a name.
+ */
+async function download(url: string, signal: AbortSignal, onBytes: (bytes: number) => void) {
+  const response = await fetch(url, { signal });
+  if (!response.ok || !response.body) throw new PhotoError("no-reader");
+  let bytes = 0;
+  const stream = response.body.getReader();
+  for (let next = await stream.read(); !next.done; next = await stream.read()) {
+    bytes += next.value.length;
+    onBytes(bytes);
+  }
+}
+
+async function startReader(files: string): Promise<Worker> {
+  const [{ createWorker, OEM, PSM }, { simd, relaxedSimd }] = await Promise.all([
+    import("tesseract.js"),
+    import("wasm-feature-detect"),
+  ]);
+  // The library picks its engine the same way. Fetching it here first lets us show progress.
+  const build = (await relaxedSimd()) ? "relaxedsimd-lstm" : (await simd()) ? "simd-lstm" : "lstm";
+  const engine = `${files}/tesseract-core-${build}.wasm.js`;
+
+  const stopped = new AbortController();
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  const parts = { language: 0, engine: 0 };
+  const arrived = (file: keyof typeof parts, part: number) => {
+    clearTimeout(stall);
+    stall = setTimeout(() => stopped.abort(), STALL_LIMIT);
+    parts[file] = Math.min(1, part);
+    onDownload?.(parts.language * 0.67 + parts.engine * 0.33);
+  };
+  arrived("engine", 0);
+  try {
+    await Promise.all([
+      download(`${files}/eng.traineddata.gz`, stopped.signal, (bytes) =>
+        arrived("language", bytes / LANGUAGE_BYTES),
+      ),
+      download(engine, stopped.signal, (bytes) => arrived("engine", bytes / ENGINE_BYTES)),
+    ]);
+    const worker = await createWorker("eng", OEM.LSTM_ONLY, {
+      workerPath: `${files}/worker.min.js`,
+      corePath: engine,
+      langPath: files,
+      workerBlobURL: false,
+      logger: ({ status, progress }) => {
+        if (status === "recognizing text") onPart?.(progress);
+      },
+      errorHandler: () => {}, // Failures come back through the promises below.
+    });
+    await worker.setParameters({
+      tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+      preserve_interword_spaces: "1",
+    });
+    loaded = true;
+    return worker;
+  } finally {
+    clearTimeout(stall);
+    stopped.abort(); // If one file failed, stop the other.
+  }
+}
 
 /** Loads the reader from our own site. Safe to call early and often: it only loads once. */
 export function loadReader(): Promise<Worker> {
   if (!reader) {
-    const files = `${window.location.origin}/reader`;
-    const started = (async () => {
-      const { createWorker, OEM, PSM } = await import("tesseract.js");
-      const worker = await createWorker("eng", OEM.LSTM_ONLY, {
-        workerPath: `${files}/worker.min.js`,
-        corePath: files,
-        langPath: files,
-        workerBlobURL: false,
-        logger: ({ status, progress }) => {
-          if (status === "recognizing text") onPart?.(progress);
-        },
-        errorHandler: () => {}, // Failures come back through the promises below.
-      });
-      await worker.setParameters({
-        tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
-        preserve_interword_spaces: "1",
-      });
-      return worker;
-    })();
-    const tooSlow = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new PhotoError("no-reader")), SETUP_LIMIT),
-    );
-    reader = Promise.race([started, tooSlow]).catch(() => {
+    const tooSlow = new Promise<never>((_, reject) => setTimeout(reject, SETUP_LIMIT));
+    reader = Promise.race([startReader(`${window.location.origin}/reader`), tooSlow]).catch(() => {
       reader = null; // So the next try starts again.
       throw new PhotoError("no-reader");
     });
@@ -160,20 +211,25 @@ const score = ({ bill, legible }: Look) =>
  * other ways up, and if it does not add up it looks again for print in deep shadow. A photo that
  * stays gibberish is refused, never passed off as food.
  */
-export async function readPhoto(file: Blob, onProgress: (part: number) => void): Promise<Reading> {
+export async function readPhoto(file: Blob, onProgress: OnProgress): Promise<Reading> {
   const photo = await decode(file);
   try {
     if (Math.max(photo.width, photo.height) < SMALLEST) throw new PhotoError("too-small");
+    /** Each step fills part of what is left, so the progress never goes backwards. */
+    let done = 0.05;
+    if (!loaded) {
+      done = 0.6;
+      onDownload = (part) => onProgress(part * done, "download");
+    }
     const worker = await loadReader();
-    /** Each look fills part of what is left, so the progress never goes backwards. */
-    let done = 0.15;
-    onProgress(done);
+    onDownload = null;
+    onProgress(done, "read");
 
     const look = async (turn: number, tableLevel: number): Promise<Look> => {
       await pause(); // Lets the page draw before the heavy work.
       const { upright, even } = clean(photo, turn, tableLevel);
       const [from, room] = [done, (1 - done) * 0.7];
-      onPart = (part) => onProgress(from + part * room);
+      onPart = (part) => onProgress(from + part * room, "read");
       const { data } = await worker.recognize(even, {}, { text: false, blocks: true });
       onPart = null;
       done = from + room;
@@ -211,6 +267,7 @@ export async function readPhoto(file: Blob, onProgress: (part: number) => void):
       },
     };
   } finally {
+    onDownload = null;
     onPart = null;
     photo.close();
   }

@@ -1,0 +1,44 @@
+2026-12-28 13:55:16 IST
+$ npm run journey:photos -- https://billsplit-india.amplify.app <folder>
+ok   columns: Item, Qty, Rate, Amount
+       1.8s, the app said "Every line adds up"
+ok   numbered: Serial number first, long names wrap to a second line
+       2.4s, the app said "Every line adds up"
+ok   quantity-first: Quantity in front of the name, no rate column
+       1.8s, the app said "Every line adds up"
+ok   whole-rupees: Whole rupees, a discount, and drinks
+       1.4s, the app said "Every line adds up"
+ok   creased: Item, Qty, Rate, Amount on a creased slip
+       1.4s, the app said "Every line adds up"
+ok   far-away: Small in the frame, out of focus, low light
+       1.4s, the app said "Every line adds up"
+ok   blind-shade: Deep shadow across half the slip
+       1.9s, the app said "Every line adds up"
+ok   blind-sideways: Phone held sideways
+       3.4s, the app said "Every line adds up"
+ok   blind-faded: Worn printer, faded ink
+       1.4s, the app said "Every line adds up"
+ok   blind-white-table: White table, yellow light, whole rupees
+       1.4s, the app said "Every line adds up"
+ok   blind-crushed: Badly creased, long names, serial numbers
+       1.5s, the app said "It adds up. Look at one line"
+       wrong: "Lagan nu Custard" was read as "Lagan ny Custard"
+ok   blind-shaky: Shaky, small and tilted, no headings worth reading
+       1.4s, the app said "Every line adds up"
+ok   fresh-under: Dish on one line, quantity x rate on the next
+       1.4s, the app said "Every line adds up"
+ok   fresh-sections: Menu sections in capitals, pink paper
+       1.4s, the app said "Every line adds up"
+ok   fresh-plain: No headings, tax already in the prices
+       0.9s, the app said "Every line adds up"
+ok   fresh-long: Fifteen items, small print
+       2.0s, the app said "Every line adds up"
+ok   fresh-upside-down: Upside down, quantity first
+       5.4s, the app said "Every line adds up"
+ok   fresh-worst: Faded, creased, in shadow and tilted, all at once
+       1.4s, the app said "Every line adds up"
+
+18 of 18 bills with every amount right
+99 of 99 item lines with the right quantity and amount
+98 of 99 item names exactly right
+Requests to any other site: none

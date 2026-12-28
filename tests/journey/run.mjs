@@ -2,7 +2,7 @@
  * Walks the whole app in a real, signed out Chrome at phone size and scans each QR from a
  * screenshot, the way a camera would.
  *
- *   npm run journey -- <url> [folder for screenshots]
+ *   npm run journey -- <url> [folder for screenshots] [only these parts, such as photoPath,sharing]
  */
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import { photoBills, truth } from "../photos/bills.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const shots = process.argv[3];
+const only = process.argv[4];
 if (shots) mkdirSync(shots, { recursive: true });
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -89,6 +90,9 @@ async function fastPath() {
   const response = await page.goto(base);
   check("home opens with no sign-in", response.status() === 200 && page.url().startsWith(base));
   check("three sample bills", (await page.locator("main li a").count()) === 3);
+  const card = new URL(await page.locator('meta[property="og:image"]').getAttribute("content"));
+  const picture = await page.request.get(base + card.pathname);
+  check("a shared link has a preview picture", picture.headers()["content-type"] === "image/jpeg");
   await snap(page, "home");
 
   const started = Date.now();
@@ -270,7 +274,7 @@ async function blockedStorage() {
   await page.locator("svg[data-upi]").waitFor();
   await page.getByRole("link", { name: "BillSplit India" }).click();
   await page.getByRole("link", { name: "Read my bill" }).click();
-  await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+  await page.getByRole("button", { name: /creased practice bill/ }).click();
   await page.getByRole("button", { name: "Split this bill" }).click();
   await page.getByRole("heading", { name: "Who was at the table?" }).waitFor();
   check("works when the browser blocks storage, photos too", true);
@@ -299,7 +303,7 @@ async function photoPath() {
   await page.getByRole("heading", { name: "Photograph the whole bill" }).waitFor();
   await snap(page, "scan");
   const started = Date.now();
-  await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+  await page.getByRole("button", { name: /creased practice bill/ }).click();
   await page.getByRole("heading", { name: /Reading your bill|Getting the reader ready/ }).waitFor();
   await snap(page, "reading");
   await verdict(page, "Every line adds up");
@@ -316,6 +320,10 @@ async function photoPath() {
   };
   await biryani.click();
   await read.getByRole("img", { name: "This line on your photo" }).waitFor();
+  check(
+    "an open line cannot be lost by splitting too soon",
+    await page.getByRole("button", { name: "Split this bill" }).isHidden(),
+  );
   await snap(page, "fix-line");
   await amount.fill("a lot");
   await read.getByRole("button", { name: "Save" }).click();
@@ -342,9 +350,15 @@ async function photoPath() {
 
   await page.getByRole("button", { name: "Split this bill" }).click();
   await page.getByRole("heading", { name: "Who was at the table?" }).waitFor();
+  await page.waitForTimeout(300);
+  check("the bill opens at the top", (await page.evaluate(() => window.scrollY)) === 0);
   await snap(page, "who");
   await page.getByLabel("Friends' names").fill("Zoya, Imran, Tenzin");
+  await page.evaluate(() => window.scrollTo(0, 300)); // Safari does this when the box is tapped.
+  assert.notEqual(await page.evaluate(() => window.scrollY), 0);
   await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Tap what you had" }).waitFor();
+  check("adding names brings back the first dish", (await page.evaluate(() => window.scrollY)) === 0);
   const bill = page.getByRole("region", { name: "The bill" });
   await bill.getByRole("button", { name: /Kulfi Falooda/ }).click();
   await page.getByRole("button", { name: "Split the other 5 equally" }).click();
@@ -459,6 +473,31 @@ async function photoProblems() {
   await page.context().close();
 }
 
+/** On a slow phone the page shows before its code arrives. Taps in between must still count. */
+async function earlyTaps() {
+  const page = await open();
+  page.setDefaultTimeout(30_000);
+  await page.context().route("**/_next/static/**/*.js*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.continue();
+  });
+  const alive = () =>
+    page.evaluate(() =>
+      Object.keys(document.querySelector("button")).some((key) => key.startsWith("__react")),
+    );
+  await page.goto(`${base}/bill/dhaba`, { waitUntil: "commit" });
+  const lassi = page.getByRole("button", { name: /Sweet Lassi/ });
+  await lassi.click();
+  assert.equal(await alive(), false);
+  await lassi.and(page.locator('[aria-pressed="true"]')).waitFor();
+  await page.goto(`${base}/scan`, { waitUntil: "commit" });
+  await page.getByRole("button", { name: /creased practice bill/ }).click();
+  assert.equal(await alive(), false);
+  await verdict(page, "Every line adds up");
+  check("taps made before the page is ready are kept", true);
+  await page.context().close();
+}
+
 async function readerBlocked() {
   const page = await open();
   page.setDefaultTimeout(30_000);
@@ -529,7 +568,7 @@ async function layout() {
       if (width === 1280 || width === 320) await snap(page, `${width}${path.replaceAll("/", "-")}`);
     }
     await page.goto(`${base}/scan`);
-    await page.getByRole("button", { name: "Read our creased practice bill" }).click();
+    await page.getByRole("button", { name: /creased practice bill/ }).click();
     await page.getByRole("region", { name: "What was read" }).waitFor({ timeout: 30_000 });
     await page.getByRole("button", { name: /Chicken Biryani/ }).click();
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -541,17 +580,26 @@ async function layout() {
 }
 
 console.log(`Testing ${base}`);
-const results = await Promise.allSettled([
-  fastPath(),
-  awkwardPath(),
-  photoPath(),
-  discountPhoto(),
-  photoProblems(),
-  readerBlocked(),
-  blockedStorage(),
-  sharing(),
-  layout(),
-]);
+const parts = [
+  fastPath,
+  awkwardPath,
+  photoPath,
+  discountPhoto,
+  photoProblems,
+  readerBlocked,
+  earlyTaps,
+  blockedStorage,
+  sharing,
+  layout,
+].filter((part) => !only || only.split(",").includes(part.name));
+// Six at a time. Ten windows reading photos at once can starve each other and time out.
+const results = [];
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let part = parts.shift(); part; part = parts.shift())
+      results.push(...(await Promise.allSettled([part()])));
+  }),
+);
 await browser.close();
 const failures = results
   .filter((result) => result.status === "rejected")

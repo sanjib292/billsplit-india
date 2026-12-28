@@ -2,6 +2,47 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: polish
+
+Built and tested on the laptop. The live addresses still ran the version before this one when these notes were written.
+
+We measured the live site first, so the work went where a visitor would notice it. Lighthouse already gave 100 in every category on the home, photo and sample bill pages, so nothing was changed for the score.
+
+### What we fixed
+
+- **Taps on a slow phone were lost.** With slow 4G and a processor slowed 4 times, the page showed after about a second, but its buttons worked only after 2.8 seconds. A tap in between did nothing. A small script now holds early taps and plays them once the page is ready.
+- **The reader's download showed no progress.** On that slow phone it takes about 20 seconds. The photo now fills from the top as the files arrive, and the title says what is happening.
+- **In Safari on an iPhone, a photo bill opened at the bottom.** The name box took focus, and Safari scrolled down to it, past every dish. Chrome never did this. The bill now opens at the top, and returns to the first dish after the names are added.
+- **An open line could be lost.** "Split this bill" stayed in reach while a line was still being edited, and pressing it dropped the edit. On a phone it now steps aside until the line is saved or cancelled.
+- **A shared link had no picture.** It now shows the headline and the three bills, and an iPhone home screen gets a proper icon.
+- **The practice photo is shown before it is read,** so it is clear that a tilted, shadowed photo goes in.
+
+### Aha moments
+
+- **A perfect score did not mean it worked.** Lighthouse gave 100 to a page whose buttons did nothing for the first seconds, and to one that opened in the wrong place on an iPhone. Using the app slowly, and in Safari, found both.
+
+### What broke
+
+- We first tried handing the reader its language file directly. Version 7 of the library mistakes the data for a file name. Now the app downloads the files itself to show progress, and the library finds them in the browser's cache. The server log shows each file sent once.
+- One browser check timed out when ten windows read photos at the same time. The suite now runs six at a time.
+
+### Not solved or not tested
+
+- Safari was tested in the iPhone 16 Plus simulator (iOS 18.5), not on a real iPhone.
+- In one of four tries in the simulator, the first tap on the name box did not take. We could not repeat it and do not know the cause.
+- One item cannot be split unevenly, such as two naans for one person and one for another.
+
+## 28 Dec 2026: production
+
+Live and tested: https://billsplit-india.amplify.app
+
+- This is the link for the submission, the article and the video. It opens with no sign-in.
+- One command, `aws amplifygen3 deploy -e production`. It built in 19 seconds and was live in 23.
+- It is the same code as the preview tested just before. All 56 journey checks and all 18 test photos were run again on the production address and passed.
+- The clean address with no random letters comes with production. Only the preview address has them.
+- The account was on the free plan with $120 of credits before and after.
+- To keep the site up until judging ends on 12 Feb 2027, deploy to preview first, and to production only when the preview passes. The free plan pauses a site that runs out of its monthly allowance.
+
 ## 28 Dec 2026: reading a real photo
 
 Live and tested: https://preview-72qg--billsplit-india.amplify.app
@@ -120,7 +161,7 @@ Live and tested: https://preview-72qg--billsplit-india.amplify.app
 - Live preview: https://preview-72qg--billsplit-india.amplify.app
 - One command created the app, its access roles and the site. Amplify built it in 18 seconds and deployed it in 9.
 - The free plan showed $100 of credits before and right after the deploy.
-- Production has not been deployed. That waits for the bill journey.
+- Production waited for the full app. It went live later the same day.
 
 ### Aha moments
 

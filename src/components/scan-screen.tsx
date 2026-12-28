@@ -36,8 +36,8 @@ const newScanId = () => Date.now().toString(36);
 
 type State =
   | { step: "choose" }
-  | { step: "reading"; preview: string; part: number }
-  | { step: "failed"; problem: PhotoProblem; file: Blob | null };
+  | { step: "reading"; preview: string; part: number; downloading: boolean }
+  | { step: "failed"; problem: PhotoProblem; source: Blob | string };
 
 function LastBill({ bill }: { bill: Bill }) {
   const progress = useProgress(bill);
@@ -95,19 +95,23 @@ export function ScanScreen() {
     };
   }, []);
 
-  async function read(getFile: Blob | (() => Promise<Blob>)) {
+  /** Reads a file the payer chose, or the practice photo from its address. */
+  async function read(source: Blob | string) {
     const run = (current.current += 1);
     const live = () => current.current === run;
-    let preview = "";
-    let file: Blob | null = null;
+    const preview = typeof source === "string" ? source : URL.createObjectURL(source);
+    const show = (part: number, step: "download" | "read") => {
+      if (live()) setState({ step: "reading", preview, part, downloading: step === "download" });
+    };
+    show(0, "read");
     try {
-      file = getFile instanceof Blob ? getFile : await getFile();
-      if (!live()) return;
-      preview = URL.createObjectURL(file);
-      setState({ step: "reading", preview, part: 0 });
-      const { bill, picture } = await readPhoto(file, (part) => {
-        if (live()) setState({ step: "reading", preview, part });
-      });
+      let file = source;
+      if (typeof file === "string") {
+        const response = await fetch(file);
+        if (!response.ok) throw new PhotoError("no-reader");
+        file = await response.blob();
+      }
+      const { bill, picture } = await readPhoto(file, show);
       if (!live()) return URL.revokeObjectURL(picture.url);
       const draft = startDraft(bill, newScanId());
       holdPicture(draft.scanId, picture);
@@ -116,9 +120,9 @@ export function ScanScreen() {
     } catch (error) {
       if (!live()) return;
       const problem = error instanceof PhotoError ? error.problem : "no-reader";
-      setState({ step: "failed", problem, file });
+      setState({ step: "failed", problem, source });
     } finally {
-      if (preview) URL.revokeObjectURL(preview);
+      if (preview !== source) URL.revokeObjectURL(preview);
     }
   }
 
@@ -127,13 +131,6 @@ export function ScanScreen() {
     router.push("/bill/photo/check");
   }
 
-  const practice = () =>
-    read(async () => {
-      const response = await fetch(PRACTICE_PHOTO);
-      if (!response.ok) throw new PhotoError("no-reader");
-      return response.blob();
-    });
-
   return (
     <main className="mx-auto max-w-md px-4 pb-10">
       <TopBar back={{ href: "/", label: "All bills" }} />
@@ -141,20 +138,20 @@ export function ScanScreen() {
         <section aria-label="Reading your bill" className="text-white">
           <div role="status">
             <h1 className="text-2xl leading-tight font-bold">
-              {state.part === 0 ? "Getting the reader ready" : "Reading your bill"}
+              {state.downloading ? "Getting the reader ready" : "Reading your bill"}
             </h1>
           </div>
           <p className="mt-1 leading-snug text-folder-soft">
-            {state.part === 0
-              ? "The first time downloads about 5 MB. After that it is quick."
+            {state.downloading
+              ? "The first photo downloads about 5 MB. After that it is quick."
               : "This happens on your device. The photo is not uploaded."}
           </p>
-          <div className="relative mt-4 overflow-hidden bg-slip">
+          <div className="relative mx-auto mt-4 w-fit overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local photo, nothing to optimise */}
             <img
               src={state.preview}
               alt="The photo being read"
-              className="max-h-[60dvh] w-full object-contain"
+              className="max-h-[60dvh] w-auto max-w-full"
             />
             <div
               className="absolute inset-x-0 top-0 bg-(--tone-2) mix-blend-multiply transition-[height] duration-300"
@@ -195,7 +192,7 @@ export function ScanScreen() {
             {state.step === "failed" && state.problem === "no-reader" && (
               <button
                 type="button"
-                onClick={() => (state.file ? read(state.file) : practice())}
+                onClick={() => read(state.source)}
                 className="min-h-12 rounded-md bg-folder px-4 text-lg font-semibold text-white"
               >
                 Try again
@@ -223,15 +220,28 @@ export function ScanScreen() {
             <p className="font-semibold">No bill with you?</p>
             <button
               type="button"
-              onClick={practice}
-              className="min-h-11 text-left underline underline-offset-4"
+              onClick={() => read(PRACTICE_PHOTO)}
+              className="mt-1 flex w-full items-center gap-4 text-left leading-snug"
             >
-              Read our creased practice bill
+              {/* eslint-disable-next-line @next/next/no-img-element -- also the photo that is read */}
+              <img
+                src={PRACTICE_PHOTO}
+                alt=""
+                width={1800}
+                height={2400}
+                className="w-20 shrink-0 -rotate-3"
+              />
+              <span>
+                <span className="underline underline-offset-4">Read our creased practice bill</span>
+                <span className="mt-1 block text-ink-soft">
+                  Tilted and half in shadow. It gets the same reading as yours.
+                </span>
+              </span>
             </button>
             <button
               type="button"
               onClick={typeIt}
-              className="block min-h-11 text-left underline underline-offset-4"
+              className="mt-2 block min-h-11 text-left underline underline-offset-4"
             >
               Type a bill in yourself
             </button>

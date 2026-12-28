@@ -26,10 +26,13 @@ const EVERYONE = "everyone";
 
 function AddPerson({
   session,
+  focus,
   onAdd,
   onClose,
 }: {
   session: Session;
+  /** Only when it was opened by a tap. On arrival, Safari would scroll to it and past the bill. */
+  focus: boolean;
   onAdd: (next: Session) => void;
   onClose: () => void;
 }) {
@@ -47,7 +50,7 @@ function AddPerson({
     <form onSubmit={submit} onKeyDown={(event) => event.key === "Escape" && onClose()}>
       <div className="flex gap-2">
         <input
-          autoFocus
+          autoFocus={focus}
           value={name}
           maxLength={MAX_PEOPLE * (MAX_NAME_LENGTH + 2)}
           onChange={(event) => {
@@ -84,8 +87,8 @@ export function SplitScreen({ bill }: { bill: Bill }) {
   const [session, update] = useSession(bill);
   const [inHand, setInHand] = useState(PAYER_ID);
   // A bill from a photo starts with only the payer on it, so ask who else was there.
-  const [adding, setAdding] = useState(
-    () => bill.scanId !== undefined && session.people.length === 1,
+  const [adding, setAdding] = useState<"on arrival" | "by tap" | null>(() =>
+    bill.scanId !== undefined && session.people.length === 1 ? "on arrival" : null,
   );
   const [removed, setRemoved] = useState<{ name: string; before: Session } | null>(null);
 
@@ -207,7 +210,7 @@ export function SplitScreen({ bill }: { bill: Bill }) {
               onClick={() => {
                 change(() => newSession(bill));
                 setInHand(PAYER_ID);
-                setAdding(false);
+                setAdding(null);
               }}
               className="mt-2 min-h-11 underline underline-offset-4"
             >
@@ -242,12 +245,15 @@ export function SplitScreen({ bill }: { bill: Bill }) {
           {adding ? (
             <AddPerson
               session={session}
-              onClose={() => setAdding(false)}
+              focus={adding === "by tap"}
+              onClose={() => setAdding(null)}
               onAdd={(next) => {
                 change(() => next);
                 const only = next.people.length === people.length + 1;
                 setInHand(only ? next.people[next.people.length - 1].id : PAYER_ID);
-                setAdding(false);
+                // Safari scrolls the bill away while names are typed. Start from the first dish.
+                if (adding === "on arrival") window.scrollTo(0, 0);
+                setAdding(null);
               }}
             />
           ) : (
@@ -272,7 +278,7 @@ export function SplitScreen({ bill }: { bill: Bill }) {
               )}
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={() => setAdding("by tap")}
                 className="stitched min-h-11 rounded-full px-4 font-semibold"
               >
                 Add friend

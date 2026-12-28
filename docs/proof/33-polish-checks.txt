@@ -1,0 +1,42 @@
+2026-12-28 15:51:47 IST
+The polished build, tested on the laptop before any deploy.
+
+$ npm test
+ Test Files  10 passed (10)
+      Tests  202 passed (202)
+
+$ npm run typecheck
+no errors
+
+$ npm run lint
+no errors
+
+Accessibility check (axe) on nine screens
+axe home 0 violations
+axe no photo bill 0 violations
+axe scan 0 violations
+axe failed photo 0 violations
+axe reading 0 violations
+axe check 0 violations
+axe check, doubt and open line 0 violations
+axe split 0 violations
+axe collect 0 violations
+
+First photo on a slow phone: 1.6 Mbps, 150 ms delay, processor slowed 4 times, nothing cached.
+The tap is made before the page's code has arrived.
+tapped 1.1s
+screen responds 3.4s
+3.4s 0 Reading your bill
+7.2s 0.1 Getting the reader ready
+10.8s 0.2 Getting the reader ready
+14.1s 0.3 Getting the reader ready
+17.6s 0.4 Getting the reader ready
+21.2s 0.5 Getting the reader ready
+26.4s 0.66 Reading your bill
+26.8s 0.79 Reading your bill
+read 27.9s
+{
+  '/practice-bill.jpg': [ 209839, 0, 0, 267 ],
+  '/reader/tesseract-core-relaxedsimd-lstm.wasm.js': [ 1319526 ],
+  '/reader/eng.traineddata.gz': [ 2953161 ]
+}

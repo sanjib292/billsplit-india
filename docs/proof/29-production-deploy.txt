@@ -1,0 +1,37 @@
+# The first production deploy, commit 4b262ea. The account ID is masked.
+
+2026-12-28 13:53:50 IST
+$ aws amplifygen3 deploy -e production
+Deploying to App "billsplit-india"
+→ Uploading files
+✓ Files uploaded in 1.3s
+
+DeploymentID eqr564l9ns created in Environment production!
+  Visit:    URL Pending
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/production/eqr564l9ns
+The deployment URL will be shown once the deployment completes.
+  → Queued...
+  → In progress...
+  ✓ Built in 19s
+  ✓ Deployed in 1.6s
+  ✓ Deployment succeeded! (23s)
+
+DeploymentID eqr564l9ns created in Environment production!
+  Visit:    https://billsplit-india.amplify.app
+  Monitor:  https://ap-south-1.console.aws.amazon.com/amplifygen3/apps/billsplit-india/deployments/production/eqr564l9ns
+A new URL can take up to a minute to reach every edge location, so the first visitors may see intermittent errors. No action is needed.
+✓ https://billsplit-india.amplify.app answers 200 after 1s
+exit: 0
+
+2026-12-28 13:54:33 IST
+$ aws freetier get-account-plan-state --region us-east-1
+{
+    "accountId": "<account>",
+    "accountPlanType": "FREE",
+    "accountPlanStatus": "ACTIVE",
+    "accountPlanRemainingCredits": {
+        "amount": 120.0,
+        "unit": "USD"
+    },
+    "accountPlanExpirationDate": "2027-06-28T06:52:05.644000+00:00"
+}

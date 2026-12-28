@@ -8,7 +8,7 @@ Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancem
 
 | Link | Where |
 | --- | --- |
-| Live app | https://preview-72qg--billsplit-india.amplify.app (preview) |
+| Live app | https://billsplit-india.amplify.app |
 | Demo video | Not recorded yet |
 | Article | Not published yet |
 
@@ -46,6 +46,8 @@ npm run build
 `npm run journey:photos -- <url>` puts all 18 test photos through the app and compares the result with what is really on each bill. `npm run photos` draws those photos again.
 
 `npm run journey -- <url>` walks the whole app in your installed Chrome at phone size, scans each QR from a screenshot, and checks the error states. Run `npm start` after a build to test it locally at http://localhost:3000.
+
+`npm run share-pictures -- <url>` takes the picture shown when the link is shared, and the iPhone icon, from the running app.
 
 ## Deploy it to AWS Amplify
 
@@ -87,7 +89,7 @@ The code is in [`src/lib/split.ts`](src/lib/split.ts), and its tests check 5,000
 
 | Part | Choice | State |
 | --- | --- | --- |
-| Hosting | AWS Amplify Gen 3, Basic plan | Preview live |
+| Hosting | AWS Amplify Gen 3, Basic plan | Live in production |
 | App | Next.js 16 App Router as a static export, TypeScript, Tailwind 4 | Working |
 | Money | Whole paise only, never decimals | Working |
 | Bill reading | Tesseract.js in the browser, served from our own site, with our own clean-up and checks. Three built in sample bills as well | Working |
@@ -98,7 +100,7 @@ The site is fully static. There is no server, database, account or tracking, so 
 
 ## Cost to run
 
-The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first six deploys took about 78 seconds of build time in total. The current version builds in about 14 seconds. Real monthly usage will be added closer to submission.
+The target is $0 a month on the Amplify Basic plan. Basic pauses a resource when its monthly allowance is used up, it does not bill for it. See [Amplify pricing](https://aws.amazon.com/amplify/pricing/) for current allowances. The first seven deploys took about 97 seconds of build time in total. The current version builds in 14 to 19 seconds. Real monthly usage will be added closer to submission.
 
 ## Built with the AWS Agent Toolkit
 

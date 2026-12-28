@@ -377,7 +377,7 @@ export function CheckScreen({ saved }: { saved: Draft }) {
 
         <section
           aria-label="Does it add up"
-          className="sticky bottom-0 z-10 -mx-4 mt-6 bg-folder-deep px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_#2a0410] lg:top-8 lg:bottom-auto lg:mx-0 lg:mt-0 lg:p-6 lg:shadow-none"
+          className={`${editing ? "max-lg:hidden" : ""} sticky bottom-0 z-10 -mx-4 mt-6 bg-folder-deep px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_#2a0410] lg:top-8 lg:bottom-auto lg:mx-0 lg:mt-0 lg:p-6 lg:shadow-none`}
         >
           <div aria-live="polite">
             <h2 className="text-xl leading-tight font-semibold lg:text-3xl">
@@ -393,7 +393,10 @@ export function CheckScreen({ saved }: { saved: Draft }) {
                         ? `It adds up. Look at ${doubts === 1 ? "one line" : `${doubts} lines`}`
                         : "Every line adds up"}
             </h2>
-            {draft.items.length > 0 && missing !== 0 && (
+            {editing && (
+              <p className="mt-1 leading-snug text-folder-soft">Save or cancel the open line first.</p>
+            )}
+            {!editing && draft.items.length > 0 && missing !== 0 && (
               <p className="mt-1 leading-snug text-folder-soft">
                 {missing === null
                   ? `The lines come to ${formatPaise(added)}.`
@@ -402,7 +405,7 @@ export function CheckScreen({ saved }: { saved: Draft }) {
             )}
           </div>
           <div className="mt-3 grid gap-2">
-            {draft.items.length === 0 ? (
+            {editing ? null : draft.items.length === 0 ? (
               <button
                 type="button"
                 onClick={addItem}
