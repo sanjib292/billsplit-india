@@ -15,7 +15,7 @@ Built for the AWS Amplify Your Ideas competition, category `#daily-life-enhancem
 ## Try it in under a minute
 
 1. Open the live app and pick a bill. No sign-in is needed.
-2. Tap a person, then tap what they had. Tap an item for more than one person to share it.
+2. The app asks who had each item. Tap everyone who had it, then **Next item**. Tap any item on the bill to jump to it.
 3. Tap the **Split equally** button for whatever is left.
 4. Tap **Show QR codes**. Each friend gets a QR for their exact share, and you mark them settled as they pay.
 

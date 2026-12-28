@@ -2,7 +2,7 @@
 
 /*
  * The table after dinner: a maroon bill folder, a white thermal slip, and a dish of sugar coated
- * saunf. Each person at the table is one saunf colour, and tapping marks the bill in that colour.
+ * saunf. Each person at the table is one saunf colour, and wears it wherever their name shows.
  */
 @theme {
   --color-folder: #5a0f24;
@@ -49,6 +49,13 @@ body {
 }
 
 @layer base {
+  /* Quick taps count one by one, with no double tap to zoom. Pinching to zoom still works. */
+  a,
+  button,
+  label {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: 3px solid currentColor;
     outline-offset: 2px;
@@ -73,15 +80,6 @@ body {
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-}
-
-/* The marker stroke that sweeps over an item when the person in hand had it. */
-.marked {
-  background: linear-gradient(var(--tone) 0 0) left / 0% 100% no-repeat;
-  transition: background-size 200ms ease-out;
-}
-.marked[aria-pressed="true"] {
-  background-size: 100% 100%;
 }
 
 /* One piece of sugar coated saunf. */

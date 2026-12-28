@@ -17,15 +17,24 @@ export function Saunf({ person }: { person: Person }) {
   );
 }
 
-/** Picks one person out of the dish. The one in hand is filled, the others show a dot. */
+export function SaunfDot({ tone }: { tone: number }) {
+  return (
+    <span style={toneStyle(tone)} className="saunf h-2.5 w-4 shrink-0 -rotate-12 rounded-full" />
+  );
+}
+
+/** One name to tap. The dots show whose colour is whose. */
 export function SaunfTab({
   tone,
   selected,
+  tick = false,
   onSelect,
   children,
 }: {
   tone?: number;
   selected: boolean;
+  /** For choosing several: a tick takes the dot's place, so the names never move under a finger. */
+  tick?: boolean;
   onSelect: () => void;
   children: ReactNode;
 }) {
@@ -35,7 +44,7 @@ export function SaunfTab({
       aria-pressed={selected}
       onClick={onSelect}
       style={tone === undefined ? undefined : toneStyle(tone)}
-      className={`flex min-h-11 items-center gap-2 rounded-full outline-white px-3.5 py-1 text-left leading-tight ${
+      className={`flex min-h-11 items-center gap-2 rounded-full px-3.5 text-left leading-tight font-semibold outline-white ${
         selected
           ? tone === undefined
             ? "bg-slip text-ink"
@@ -43,9 +52,12 @@ export function SaunfTab({
           : "bg-white/10 text-white hover:bg-white/20"
       }`}
     >
-      {!selected && tone !== undefined && (
-        <span className="saunf h-2.5 w-4 shrink-0 -rotate-12 rounded-full" />
+      {selected && tick && (
+        <svg viewBox="0 0 16 12" aria-hidden="true" className="h-3 w-4 shrink-0">
+          <path d="m2 6 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2.5" />
+        </svg>
       )}
+      {!selected && tone !== undefined && <SaunfDot tone={tone} />}
       <span>{children}</span>
     </button>
   );

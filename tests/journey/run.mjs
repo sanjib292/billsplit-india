@@ -118,15 +118,32 @@ async function fastPath() {
   const dish = page.getByRole("region", { name: "People" });
 
   await tap(page.getByRole("link", { name: /Chaar Chammach Dhaba/ }));
-  await tap(item(/Butter Chicken/));
-  await tap(dish.getByRole("button", { name: /Meera/ }));
-  await tap(item(/Paneer Tikka/));
+  const asks = (name) => dish.getByRole("heading", { name: `Who had ${name}?` });
+  const unmarked = page.getByRole("region", { name: "The bill" }).getByText("No one yet");
+  check(
+    "a bill opens by asking who had the first item, with no one marked",
+    (await asks("Paneer Tikka").isVisible()) && (await unmarked.count()) === 9,
+  );
+  await snap(page, "ask");
+  await tap(dish.getByRole("button", { name: "Meera" }));
+  await dish.getByText("₹340.00 for Meera").waitFor();
+  check(
+    "a name goes on the item asked about, and only there",
+    (await item(/Paneer Tikka.*Meera/).isVisible()) &&
+      (await asks("Paneer Tikka").isVisible()) &&
+      (await unmarked.count()) === 8,
+  );
+  await tap(dish.getByRole("button", { name: "Next item" }));
+  await tap(dish.getByRole("button", { name: "You" }));
+  await tap(dish.getByRole("button", { name: "Farhan" }));
+  await dish.getByText("₹230.00 each").waitFor();
   await tap(item(/Sweet Lassi/));
-  await tap(dish.getByRole("button", { name: /Farhan/ }));
-  await tap(item(/Butter Chicken/));
-  await tap(item(/Sweet Lassi/));
+  check("tapping an item on the bill asks about that one", await asks("Sweet Lassi").isVisible());
+  await tap(dish.getByRole("button", { name: "Meera" }));
+  await tap(dish.getByRole("button", { name: "Farhan" }));
   await snap(page, "split");
   await tap(dish.getByRole("button", { name: "Split the other 6 equally" }));
+  await dish.getByRole("heading", { name: "Every item has someone" }).waitFor();
   await page.evaluate(() => {
     window.sameVisit = true;
   });
@@ -182,7 +199,8 @@ async function awkwardPath() {
 
   const dish = page.getByRole("region", { name: "People" });
   const bill = page.getByRole("region", { name: "The bill" });
-  await dish.getByRole("button", { name: "Add friend" }).click();
+  const imran = dish.getByRole("button", { name: "Imran", exact: true });
+  await dish.getByRole("button", { name: "Edit names" }).click();
   await dish.getByRole("button", { name: "Add", exact: true }).click();
   await dish.getByText("Type a name first.").waitFor();
   await dish.getByLabel("Friends' names").fill("zoya");
@@ -192,19 +210,33 @@ async function awkwardPath() {
   await snap(page, "name-error");
   await dish.getByLabel("Friends' names").fill("Imran");
   await page.keyboard.press("Enter");
-  await dish.getByRole("heading", { name: "Tap what Imran had" }).waitFor();
+  await imran.waitFor();
   check("a friend can be added", true);
 
   const papad = bill.getByRole("button", { name: /Masala Papad/ });
   await papad.click();
   assert.equal(await papad.getAttribute("aria-pressed"), "true");
+  await imran.click();
+  await papad.getByText("Imran").waitFor();
+  await imran.click();
+  await papad.getByText("No one yet").waitFor();
+  check("tapping a name again takes it off", true);
+  await imran.click();
+  await dish.getByRole("button", { name: "Edit names" }).click();
+  await snap(page, "edit-names");
   await dish.getByRole("button", { name: "Remove Imran" }).click();
   await papad.getByText("No one yet").waitFor();
   await dish.getByRole("button", { name: "Put back" }).click();
   await papad.getByText("Imran").waitFor();
   check("removing a friend frees their items, and can be undone", true);
-  await dish.getByRole("button", { name: /Imran/ }).first().click();
   await dish.getByRole("button", { name: "Remove Imran" }).click();
+  await dish.getByLabel("Friends' names").fill("Nadia");
+  await dish.getByRole("button", { name: "Done" }).click();
+  await dish.getByRole("button", { name: "Nadia", exact: true }).waitFor();
+  check("a name still in the box counts when Done is tapped", true);
+  await dish.getByRole("button", { name: "Edit names" }).click();
+  await dish.getByRole("button", { name: "Remove Nadia" }).click();
+  await dish.getByRole("button", { name: "Done" }).click();
 
   const tip = bill.getByLabel("Tip in rupees");
   await tip.fill("lots");
@@ -243,13 +275,10 @@ async function awkwardPath() {
   check("changing the bill reopens a settled share", true);
 
   await page.goto(`${base}/bill/tiffin`);
-  for (const name of ["Asha", "Kabir"]) {
-    await dish
-      .getByRole("button", { name: new RegExp(name) })
-      .first()
-      .click();
+  await dish.getByRole("button", { name: "Edit names" }).click();
+  for (const name of ["Asha", "Kabir"])
     await dish.getByRole("button", { name: `Remove ${name}` }).click();
-  }
+  await dish.getByRole("button", { name: "Done" }).click();
   await dish.getByRole("button", { name: "Split everything equally" }).click();
   await dish.getByRole("link", { name: "Show QR codes" }).click();
   await page.getByRole("heading", { name: "It is only you on this bill" }).waitFor();
@@ -368,10 +397,11 @@ async function photoPath() {
   await page.evaluate(() => window.scrollTo(0, 300)); // Safari does this when the box is tapped.
   assert.notEqual(await page.evaluate(() => window.scrollY), 0);
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Tap what you had" }).waitFor();
+  await page.getByRole("heading", { name: "Who had Chilli Paneer?" }).waitFor();
   check("adding names brings back the first dish", (await page.evaluate(() => window.scrollY)) === 0);
   const bill = page.getByRole("region", { name: "The bill" });
   await bill.getByRole("button", { name: /Kulfi Falooda/ }).click();
+  await page.getByRole("button", { name: "You", exact: true }).click();
   await page.getByRole("button", { name: "Split the other 5 equally" }).click();
   await snap(page, "photo-split");
   await page.getByRole("link", { name: "Fix a line on this bill" }).click();
@@ -409,7 +439,7 @@ async function discountPhoto() {
   await page.getByRole("button", { name: "Split this bill" }).click();
   await page.getByLabel("Friends' names").fill("Priya, Arjun");
   await page.keyboard.press("Enter");
-  await page.getByRole("region", { name: "The bill" }).getByRole("listitem").first().click();
+  await page.getByRole("button", { name: "Everyone", exact: true }).click();
   await page.getByRole("button", { name: /^Split the other/ }).click();
   await page.getByRole("link", { name: "Show QR codes" }).click();
   await page.locator("svg[data-upi]").waitFor();
@@ -506,9 +536,11 @@ async function earlyTaps() {
   await page.goto(`${base}/bill/dhaba`, { waitUntil: "commit" });
   const lassi = page.getByRole("button", { name: /Sweet Lassi/ });
   await lassi.click();
+  await page.getByRole("button", { name: "Meera", exact: true }).click();
   assert.equal(await alive(), false);
   letGo();
-  await lassi.and(page.locator('[aria-pressed="true"]')).waitFor();
+  await lassi.and(page.locator('[aria-pressed="true"]')).getByText("Meera").waitFor();
+  assert.equal(await page.getByText("No one yet").count(), 8);
   letGo = await hold(page, code);
   await page.goto(`${base}/scan`, { waitUntil: "commit" });
   await page.getByRole("button", { name: /creased practice bill/ }).click();

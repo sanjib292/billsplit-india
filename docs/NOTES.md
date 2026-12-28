@@ -2,6 +2,27 @@
 
 Raw material for the article. Newest day first. Facts only, no polish.
 
+## 28 Dec 2026: one question at a time
+
+Tested on the laptop and in the iPhone simulator. Not deployed yet, so the live site still has the old order.
+
+### Decision
+
+- **Pick the item, then who had it.** The first version worked the other way round: pick a person, then tap what they had. The owner used it and said it took a while to understand. The bill fills the screen, so people tap an item first, and the app silently gave it to them.
+- The bill now opens with a question, "Who had Paneer Tikka?", and the names are the answers. "Next item" moves on. There is nothing to learn first.
+- We had rejected this order because we expected more taps. The same split still takes 10 taps from the home page to the QR codes. Giving one person many items does take more taps than before.
+- **Taken away:** the amount under each name and "No one yet" on every row. Instead, the question shows what the item costs each person, and everyone's share appears once every item has someone.
+
+### What broke
+
+- **Safari left parts of the panel unpainted.** Each row grew when it got its first name, which moved the panel, and Safari repainted only a slice of it. Chrome never showed it. Rows now keep one height, and the bill no longer jumps.
+- **An early tap could have landed on the wrong item.** Taps made before the page is ready were all played back at once, so a name went on the first item and not the one just tapped. They are now played one by one.
+
+### Not tested
+
+- Nobody new has tried this order yet. One friend with a sample bill and no help would tell us more than any script.
+- With so many names on one item that they need a second line, the row still grows, and Safari may leave a part unpainted until the next tap.
+
 ## 28 Dec 2026: the rupee sign
 
 Live and tested: https://billsplit-india.amplify.app
@@ -152,7 +173,7 @@ Live and tested: https://preview-72qg--billsplit-india.amplify.app
 
 ### Decisions
 
-- **Pick a person, then tap what they had.** The other way round, tapping an item and choosing names from a list, takes more taps on every item. Here one tap marks the bill like a highlighter.
+- **Pick a person, then tap what they had.** (Turned round later, see "one question at a time".) The other way round, tapping an item and choosing names from a list, takes more taps on every item. Here one tap marks the bill like a highlighter.
 - **People are sugar coated saunf.** Each friend is one of the colours in the dish that comes with the bill. Names always show too, so colour is never the only clue.
 - **The bill is the interface.** The app has no separate form. You mark the printed slip.
 - **Tax and tip follow food, not heads.** Someone who only had a lassi should not pay tax on the butter chicken.

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { lineTotal, type Bill } from "@/lib/bills";
+import { useState } from "react";
+import { lineTotal, type Bill, type BillItem } from "@/lib/bills";
 import { formatPaise, formatPrinted } from "@/lib/money";
 import {
   addPeople,
@@ -14,40 +14,49 @@ import {
   setTip,
   shareTheRest,
   toggleItem,
+  type Person,
   type Session,
 } from "@/lib/session";
 import { splitBill } from "@/lib/split";
 import { useSession } from "@/lib/store";
-import { Saunf, SaunfTab, toneStyle } from "./saunf";
+import { Saunf, SaunfDot, SaunfTab } from "./saunf";
 import { TipField } from "./tip-field";
 import { TopBar } from "./top-bar";
 
-const EVERYONE = "everyone";
-
-function AddPerson({
+/** Adds friends to the table, and takes them off it. */
+function EditNames({
   session,
   focus,
   onAdd,
+  onRemove,
   onClose,
 }: {
   session: Session;
   /** Only when it was opened by a tap. On arrival, Safari would scroll to it and past the bill. */
   focus: boolean;
   onAdd: (next: Session) => void;
+  onRemove: (person: Person) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const friends = session.people.filter((person) => person.id !== PAYER_ID);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function add() {
     const added = addPeople(session, name);
     setError(added.problem);
     if (!added.problem) onAdd(added.session);
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={(event) => event.key === "Escape" && onClose()}>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        add();
+      }}
+      onKeyDown={(event) => event.key === "Escape" && onClose()}
+      className="mt-2"
+    >
       <div className="flex gap-2">
         <input
           autoFocus={focus}
@@ -70,8 +79,12 @@ function AddPerson({
         >
           Add
         </button>
-        <button type="button" onClick={onClose} className="min-h-11 px-2 text-folder-soft">
-          Cancel
+        <button
+          type="button"
+          onClick={name.trim() === "" ? onClose : add} // A name still in the box counts.
+          className="min-h-11 px-2 text-folder-soft"
+        >
+          Done
         </button>
       </div>
       {error && (
@@ -79,15 +92,44 @@ function AddPerson({
           {error}
         </p>
       )}
+      {friends.length > 0 && (
+        <ul className="-mx-1 mt-2 flex max-h-[7.5rem] flex-wrap gap-1.5 overflow-y-auto p-1 lg:max-h-none">
+          {friends.map((person) => (
+            <li key={person.id}>
+              <button
+                type="button"
+                aria-label={`Remove ${person.name}`}
+                onClick={() => onRemove(person)}
+                className="flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-3.5 font-semibold outline-white hover:bg-white/20"
+              >
+                <SaunfDot tone={person.tone} />
+                {person.name}
+                <span aria-hidden="true" className="text-xl leading-none text-folder-soft">
+                  ×
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </form>
   );
 }
 
+/** Brings an item into view, clear of the panel at the bottom of a phone. */
+function showItem(id: string) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document
+    .getElementById(`item-${id}`)
+    ?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+}
+
 export function SplitScreen({ bill }: { bill: Bill }) {
   const [session, update] = useSession(bill);
-  const [inHand, setInHand] = useState(PAYER_ID);
+  /** The item the payer chose. Until they choose, the first one with no one on it is asked about. */
+  const [picked, setPicked] = useState<string | null>(null);
   // A bill from a photo starts with only the payer on it, so ask who else was there.
-  const [adding, setAdding] = useState<"on arrival" | "by tap" | null>(() =>
+  const [editing, setEditing] = useState<"on arrival" | "by tap" | null>(() =>
     bill.scanId !== undefined && session.people.length === 1 ? "on arrival" : null,
   );
   const [removed, setRemoved] = useState<{ name: string; before: Session } | null>(null);
@@ -96,20 +138,50 @@ export function SplitScreen({ bill }: { bill: Bill }) {
   const ids = people.map((person) => person.id);
   const split = splitBill(bill, ids, assignments, tipPaise);
   const left = split.unclaimed.itemIds.length;
+  const isLeft = (item: BillItem) => split.unclaimed.itemIds.includes(item.id);
+  const eaters = (item: BillItem) =>
+    people.filter((person) => assignments[item.id]?.includes(person.id));
 
-  // Fall back to the payer if the person in hand was taken off the bill, here or in another tab.
-  const active = people.find((person) => person.id === inHand);
-  const everyone = inHand === EVERYONE;
-  const marking = everyone ? ids : [active?.id ?? PAYER_ID];
-  const markTone = everyone ? 8 : (active?.tone ?? 0);
-  const prompt = everyone
-    ? "Tap what everyone shared"
-    : `Tap what ${!active || active.id === PAYER_ID ? "you" : active.name} had`;
+  const asked = editing
+    ? undefined
+    : (bill.items.find((item) => item.id === picked) ?? bill.items.find(isLeft));
+  const on = asked ? eaters(asked) : [];
+  const place = asked ? bill.items.indexOf(asked) : 0;
+  const next = [...bill.items.slice(place + 1), ...bill.items.slice(0, place)].find(isLeft);
 
   function change(next: (session: Session) => Session) {
     setRemoved(null);
     update(next);
   }
+
+  function ask(item: BillItem) {
+    setRemoved(null);
+    setEditing(null);
+    setPicked(item.id);
+    showItem(item.id);
+  }
+
+  /** Puts people on the item being asked about, and stays on it, since more may have shared it. */
+  function mark(item: BillItem, personIds: readonly string[]) {
+    setPicked(item.id);
+    change((current) => toggleItem(current, item.id, personIds));
+  }
+
+  const heading = editing
+    ? "Who was at the table?"
+    : asked
+      ? `Who had ${asked.name}?`
+      : "Every item has someone";
+  const each = asked && formatPaise(Math.round(lineTotal(asked) / Math.max(on.length, 1)));
+  const hint = editing
+    ? null
+    : !asked
+      ? "Tap an item to change who had it."
+      : on.length === 0
+        ? "Tap everyone who had it."
+        : on.length > 1
+          ? `${each} each`
+          : `${each} for ${on[0].id === PAYER_ID ? "you" : on[0].name}`;
 
   return (
     <main className="mx-auto max-w-md px-4 lg:max-w-5xl">
@@ -131,18 +203,22 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             )}
           </header>
 
+          {/* Every row has room for names from the start. When rows grew, the bill jumped on each tap,
+              and Safari left parts of the panel below unpainted. */}
           <ul className="mt-5 border-t border-dashed border-ink/30">
             {bill.items.map((item) => {
-              const on = people.filter((person) => assignments[item.id]?.includes(person.id));
-              const marked = marking.every((id) => assignments[item.id]?.includes(id));
+              const names = eaters(item);
+              const open = item === asked;
               return (
                 <li key={item.id} className="border-b border-dashed border-ink/30">
                   <button
+                    id={`item-${item.id}`}
                     type="button"
-                    aria-pressed={marked}
-                    onClick={() => change((current) => toggleItem(current, item.id, marking))}
-                    style={toneStyle(markTone)}
-                    className="marked block min-h-16 w-full px-5 py-2.5 text-left -outline-offset-4"
+                    aria-pressed={open}
+                    onClick={() => ask(item)}
+                    className={`relative flex min-h-17 w-full flex-col items-stretch justify-center gap-1 scroll-mt-4 scroll-mb-[23rem] px-5 py-2 text-left -outline-offset-4 transition-colors lg:scroll-mb-4 ${
+                      open ? "bg-folder-deep text-white" : ""
+                    }`}
                   >
                     <span className="flex justify-between gap-3 font-mono">
                       <span>
@@ -151,20 +227,23 @@ export function SplitScreen({ bill }: { bill: Bill }) {
                       </span>
                       <span>{formatPrinted(lineTotal(item))}</span>
                     </span>
-                    <span className="mt-1.5 flex min-h-6 flex-wrap gap-1">
-                      {on.length === 0 && (
-                        <span className="rounded-full border border-dashed border-ink/50 px-2.5 text-sm leading-[1.375rem] text-ink-soft">
-                          No one yet
-                        </span>
-                      )}
-                      {on.length > 1 && on.length === people.length ? (
-                        <span className="rounded-full bg-ink px-2.5 py-0.5 text-sm leading-5 font-medium text-white">
-                          Everyone
-                        </span>
-                      ) : (
-                        on.map((person) => <Saunf key={person.id} person={person} />)
-                      )}
-                    </span>
+                    {names.length === 0 ? (
+                      <span className="sr-only">No one yet</span>
+                    ) : (
+                      <span className="flex flex-wrap gap-1">
+                        {names.length > 1 && names.length === people.length ? (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-sm leading-5 font-medium ${
+                              open ? "bg-slip text-ink" : "bg-ink text-white"
+                            }`}
+                          >
+                            Everyone
+                          </span>
+                        ) : (
+                          names.map((person) => <Saunf key={person.id} person={person} />)
+                        )}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -209,8 +288,8 @@ export function SplitScreen({ bill }: { bill: Bill }) {
               type="button"
               onClick={() => {
                 change(() => newSession(bill));
-                setInHand(PAYER_ID);
-                setAdding(null);
+                setPicked(null);
+                setEditing(null);
               }}
               className="mt-2 min-h-11 underline underline-offset-4"
             >
@@ -223,67 +302,84 @@ export function SplitScreen({ bill }: { bill: Bill }) {
           aria-label="People"
           className="sticky bottom-0 z-10 -mx-4 mt-6 bg-folder-deep px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-white shadow-[0_-8px_24px_#2a0410] lg:top-8 lg:bottom-auto lg:mx-0 lg:mt-0 lg:p-6 lg:shadow-none"
         >
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <h2 className="text-lg leading-tight font-semibold lg:text-3xl" aria-live="polite">
-              {adding ? (people.length === 1 ? "Who was at the table?" : "Add a friend") : left === 0 ? "Every item has someone" : prompt}
-            </h2>
-            {active && active.id !== PAYER_ID && !adding && (
+          <div className="flex items-start justify-between gap-3">
+            <div aria-live="polite">
+              <h2 className="text-lg leading-tight font-semibold text-balance lg:text-3xl">
+                {heading}
+              </h2>
+              {hint && <p className="mt-0.5 text-folder-soft tabular-nums">{hint}</p>}
+            </div>
+            {asked && next && (
               <button
                 type="button"
-                onClick={() => {
-                  setRemoved({ name: active.name, before: session });
-                  update((current) => removePerson(current, active.id));
-                  setInHand(PAYER_ID);
-                }}
-                className="min-h-11 shrink-0 text-folder-soft underline underline-offset-4"
+                onClick={() => ask(next)}
+                className={`min-h-11 shrink-0 rounded-md px-4 font-semibold outline-white ${
+                  on.length > 0 ? "bg-slip text-ink" : "bg-white/10 text-white"
+                }`}
               >
-                Remove {active.name}
+                Next item
               </button>
             )}
           </div>
 
-          {adding ? (
-            <AddPerson
+          {editing ? (
+            <EditNames
               session={session}
-              focus={adding === "by tap"}
-              onClose={() => setAdding(null)}
-              onAdd={(next) => {
-                change(() => next);
-                const only = next.people.length === people.length + 1;
-                setInHand(only ? next.people[next.people.length - 1].id : PAYER_ID);
+              focus={editing === "by tap"}
+              onClose={() => setEditing(null)}
+              onAdd={(added) => {
+                change(() => added);
                 // Safari scrolls the bill away while names are typed. Start from the first dish.
-                if (adding === "on arrival") window.scrollTo(0, 0);
-                setAdding(null);
+                if (editing === "on arrival") window.scrollTo(0, 0);
+                setEditing(null);
+              }}
+              onRemove={(person) => {
+                setRemoved({ name: person.name, before: session });
+                update((current) => removePerson(current, person.id));
               }}
             />
-          ) : (
-            <div className="-mx-1 flex max-h-[11.25rem] flex-wrap gap-1.5 overflow-y-auto p-1 lg:max-h-none lg:gap-2">
-              {people.map((person, index) => (
+          ) : asked ? (
+            <div
+              role="group"
+              aria-label={heading}
+              className="-mx-1 mt-2 flex max-h-[11.25rem] flex-wrap gap-1.5 overflow-y-auto p-1 lg:max-h-none lg:gap-2"
+            >
+              {people.map((person) => (
                 <SaunfTab
                   key={person.id}
                   tone={person.tone}
-                  selected={!everyone && (active?.id ?? PAYER_ID) === person.id}
-                  onSelect={() => setInHand(person.id)}
+                  tick
+                  selected={on.includes(person)}
+                  onSelect={() => mark(asked, [person.id])}
                 >
-                  <span className="block font-semibold">{person.name}</span>
-                  <span className="block text-sm tabular-nums">
-                    {formatPaise(split.shares[index].totalPaise)}
-                  </span>
+                  {person.name}
                 </SaunfTab>
               ))}
               {people.length > 1 && (
-                <SaunfTab selected={everyone} onSelect={() => setInHand(EVERYONE)}>
-                  <span className="font-semibold">Everyone</span>
+                <SaunfTab
+                  selected={on.length === people.length}
+                  onSelect={() => mark(asked, ids)}
+                >
+                  Everyone
                 </SaunfTab>
               )}
               <button
                 type="button"
-                onClick={() => setAdding("by tap")}
-                className="stitched min-h-11 rounded-full px-4 font-semibold"
+                onClick={() => setEditing("by tap")}
+                className="min-h-11 px-1 text-folder-soft underline underline-offset-4"
               >
-                Add friend
+                Edit names
               </button>
             </div>
+          ) : (
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+              {people.map((person, index) => (
+                <li key={person.id} className="flex items-center gap-2 tabular-nums">
+                  <SaunfDot tone={person.tone} />
+                  {person.name} {formatPaise(split.shares[index].totalPaise)}
+                </li>
+              ))}
+            </ul>
           )}
 
           {removed && (
@@ -299,10 +395,13 @@ export function SplitScreen({ bill }: { bill: Bill }) {
             </p>
           )}
 
-          {adding && people.length === 1 ? null : left > 0 ? (
+          {editing ? null : left > 0 ? (
             <button
               type="button"
-              onClick={() => change((current) => shareTheRest(current, bill))}
+              onClick={() => {
+                setPicked(null);
+                change((current) => shareTheRest(current, bill));
+              }}
               className="mt-3 min-h-12 w-full rounded-md border-2 border-white px-4 text-lg font-semibold"
             >
               {left === bill.items.length

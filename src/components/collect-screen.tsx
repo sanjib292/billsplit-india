@@ -146,7 +146,8 @@ function ShareSlip({
 
       {paise === 0 ? (
         <p className="mx-auto mt-4 max-w-xs text-center text-ink-soft">
-          No items are marked for {person.name}. If that is wrong, go back and tap what they had.
+          No items are marked for {person.name}. If that is wrong, go back, tap what they had, then tap{" "}
+          {person.name}.
         </p>
       ) : (
         <div className="relative mx-auto mt-3 max-w-[17.5rem]">
@@ -415,7 +416,7 @@ export function CollectScreen({ bill }: { bill: Bill }) {
         ) : (
           <NothingToCollect
             title="It is only you on this bill"
-            body="Add friends, then tap what they had."
+            body="Add friends, then mark who had what."
           >
             {goBack}
           </NothingToCollect>

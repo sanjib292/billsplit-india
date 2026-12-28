@@ -43,6 +43,8 @@ Real output, captured on 28 Dec 2026. Local paths are shortened, and each file s
 | `43-rupee-deploy.txt` | The rupee sign fix deployed to preview and production, every address open, and the account still on the free plan |
 | `44-rupee-live-journey.txt` | The 61 checks passing on production |
 | `45-rupee-live-photos.txt` | All 30 test photos read on production, the one miss included, and the slow phone timing |
+| `46-question-checks.txt` | Unit tests, types, lint, accessibility, the 66 journey checks and the photo results after the split screen was turned round, on the laptop |
+| `47-question-before-after.jpg` | The split screen before, from the live site, and after, on the laptop |
 
 The test photos are drawings of made-up bills, made in Chrome by `tests/photos/make.mjs`. None came from a camera.
 

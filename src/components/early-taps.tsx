@@ -29,7 +29,12 @@ export function EarlyTaps() {
   useEffect(() => {
     const held = window.takeEarlyTaps?.() ?? [];
     delete window.takeEarlyTaps;
-    for (const button of held) if (button instanceof HTMLElement && button.isConnected) button.click();
+    void (async () => {
+      for (const button of held) {
+        if (button instanceof HTMLElement && button.isConnected) button.click();
+        await new Promise((resolve) => setTimeout(resolve)); // The next tap may rely on this one.
+      }
+    })();
     for (const input of document.querySelectorAll<HTMLInputElement>("input[type=file]")) {
       if (input.files?.length) input.dispatchEvent(new Event("change", { bubbles: true }));
     }
