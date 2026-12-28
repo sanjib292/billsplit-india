@@ -15,7 +15,7 @@ We read all 291 public entries. None splits a restaurant bill, and ours used AWS
 ### Decisions
 
 - **Send changes, not the bill.** Each phone sends "Asha had the dosa", never a whole copy. Two people tapping at once then cannot undo each other.
-- **Functions only.** The browser cannot read or write a table. It calls seven database functions, and each checks a key first.
+- **Functions only.** The browser cannot read or write a table. It calls seven database functions. Anyone with the link can look and join, but every change needs a key.
 - **Phones ask every 3 seconds.** Amplify has no live connections. Asking also keeps the free database awake, so a phone that is put away stops asking.
 - **No sign-in, and password sign-in is switched off.** Friends at a restaurant will not make an account.
 - **Say it before doing it.** The app promised that names never leave the phone. The sheet now says what goes online, before the payer agrees.

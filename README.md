@@ -91,7 +91,7 @@ The code is in [`src/lib/photo`](src/lib/photo).
 
 The payer can keep their phone and let friends do the tapping. **Let friends tap their own** shows one code. Each friend scans it, picks their name, taps what they had, and gets a button to pay their exact share. No app and no sign-in.
 
-- **One database, seven functions.** The bill lives in Postgres on Amplify. The tables sit in a schema the Data API does not serve, so the browser can only call the functions in [`migrations`](migrations), and each one checks who is asking.
+- **One database, seven functions.** The bill lives in Postgres on Amplify. The tables sit in a schema the Data API does not serve, so the browser can only call the functions in [`migrations`](migrations). Anyone with the link can look and join, but every change needs a key.
 - **The link is the key.** It holds a random id after the `#`, which browsers do not send to a web server. Each friend also gets a key of their own, so nobody can tap for someone else, and only the payer can settle or close.
 - **Nobody's tap is lost.** A phone sends what changed, never the whole bill. Two people can tap at the same moment, and taps made with no signal are sent later.
 - **It lets the database sleep.** The free database only stays awake while someone asks, so phones check every 3 seconds while the page is on screen, slow down when nothing happens, and stop when put away.
